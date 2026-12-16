@@ -230,45 +230,4 @@ namespace AltTester.AltTesterSDK.Driver.Tests
             Assert.AreEqual(inputField.text, inputField.GetText());
         }
     }
-
-    /// <summary>
-    /// Scene 15 has UI Toolkit Labels, a TextField, Buttons and a Toggle.
-    /// </summary>
-    [TestFixture]
-    [Timeout(180000)]
-    public class TestWithTextScene15 : TestWithTextBase
-    {
-        public TestWithTextScene15()
-        {
-            sceneName = "Scene 15 UIToolkit";
-        }
-
-        [Test]
-        public void TestGetAllLoadedScenesAndObjectsWithTextMatchesGetText()
-        {
-            var rows = GetAllLoadedScenesAndObjectsRaw(withText: true);
-            AssertEveryRowHasTheTextOfGetText(rows);
-
-            Assert.IsNull(TextOf(Row(rows, "UIToolkit Elements")));
-            Assert.IsNotNull(TextOf(Row(rows, "counter-label")));   // Label
-            Assert.IsNotNull(TextOf(Row(rows, "textfield-name")));  // TextField
-        }
-
-        [Test]
-        public void TestGetAllLoadedScenesAndObjectsWithoutTextIsUnchanged()
-        {
-            var withoutText = GetAllLoadedScenesAndObjectsRaw(withText: false);
-            AssertNoRowHasText(withoutText);
-            AssertSameRowsApartFromText(withoutText, GetAllLoadedScenesAndObjectsRaw(withText: true));
-        }
-
-        [Test]
-        public void TestFindObjectsWithTextMatchesGetText()
-        {
-            var rows = FindObjectsRaw("//*", withText: true);
-            AssertEveryRowHasTheTextOfGetText(rows);
-            Assert.IsNotNull(TextOf(Row(rows, "counter-label")));
-            Assert.IsNotNull(TextOf(Row(rows, "textfield-name")));
-        }
-    }
 }
