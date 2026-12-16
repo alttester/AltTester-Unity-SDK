@@ -2,7 +2,7 @@
 
 In some cases you might want to run your tests on dozens or even hundreds of real devices, to test the compatibility of your app on many different device models and OS versions. There are multiple device farms that will enable you to do so, without having to own the devices yourself.
 
-Some of these cloud services allow running Appium automated tests by giving you access to an Appium server running in the cloud that has access to all their mobile devices. These services will work with AltTester® Unity SDK only if they also offer some solution for local testing / tunneling that supports web sockets, so that the device in the cloud can access the AltTester® Desktop app running locally on your machine. So far, we know that **BrowserStack** (with BrowerStack Local) and **SauceLabs** work with AltTester®.
+Some of these cloud services allow running Appium automated tests by giving you access to an Appium server running in the cloud that has access to all their mobile devices. These services will work with AltTester® Unity SDK only if they also offer some solution for local testing / tunneling that supports web sockets, so that the device in the cloud can access the AltTester® Desktop app running locally on your machine. So far, we know that **BrowserStack** (with BrowerStack Local), **SauceLabs** and **TestMu AI** (with the LT tunnel) work with AltTester®.
 
 ```eval_rst
 
@@ -862,6 +862,43 @@ You can find your tests results in the designated section **Tests Results**
 ```eval_rst
 .. image:: ../_static/img/alttester-with-cloud/sauce-labs-tests-results.png
 ```
+
+## TestMu AI
+
+TestMu AI (formerly LambdaTest) is another cloud-based platform you can use to run AltTester® Unity SDK tests client-side, on real Android and iOS devices.
+
+TestMu AI runs the Appium session on a cloud device. Its LT tunnel connects your machine and the cloud device, so the AltTester® connection on port `13000` passes between your tests and the instrumented app.
+
+### TestMu AI project examples
+
+- C# with NUnit: [`testmu-ai-example`](https://github.com/alttester/EXAMPLES-CSharp-Cloud-Services-AltTrashCat/tree/testmu-ai-example) branch of EXAMPLES-CSharp-Cloud-Services-AltTrashCat
+- Python with pytest: [`testmu-ai-python-example`](https://github.com/alttester/EXAMPLES-CSharp-Cloud-Services-AltTrashCat/tree/testmu-ai-python-example) branch of the same repository
+
+#### **Prerequisites**
+
+- A TestMu AI account, with your username and access key
+- The [LT tunnel binary](https://www.testmuai.com/support/docs/testmu-tunnel/) for your platform, available in your `PATH`
+- **AltTester® Desktop** installed and running locally, with the AltTester® Server listening on port `13000`
+- A build instrumented with AltTester® Unity SDK, uploaded to TestMu AI. The upload returns an `lt://` app URL.
+
+#### **Steps for running tests on Android and iOS**
+
+1. Start the tunnel before the tests:
+
+    ```
+    LT --user $LT_USERNAME --key $LT_ACCESS_KEY --tunnelName AltTester --infoAPIPort 8000
+    ```
+
+2. Start the Appium session on `https://mobile-hub.lambdatest.com/wd/hub` with these capabilities:
+    - `isRealMobile`: `true`
+    - `app`: the `lt://` app URL
+    - `tunnel`: `true`
+    - `tunnelName`: the same name you passed to `--tunnelName`
+    - `deviceName`, `platformVersion` and `platformName` for the device you want
+
+3. Create the AltDriver as usual. The tunnel keeps the port `13000` connection open for the whole run.
+
+For the full setup, see the [TestMu AI guide for AltTester®](https://www.testmuai.com/support/docs/alttester-unity-game-automation/).
 
 ## AWS Device Farm
 
