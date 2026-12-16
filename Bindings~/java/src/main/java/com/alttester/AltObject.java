@@ -34,6 +34,20 @@ public class AltObject {
   public int transformParentId;
   public int transformId;
 
+  /**
+   * The text the object showed when it was found with withText, or null. Null means the object has
+   * no text, or it was not found with withText. This is not refreshed: call {@link #getText()} for
+   * the current text. It is never sent back to the SDK.
+   */
+  public transient String text;
+
+  /**
+   * True if the SDK sent a "text" key with this object, even a null one. False for objects found
+   * without withText, and for objects from an SDK too old to send texts (the driver then reads
+   * their texts itself, one getText call per object).
+   */
+  public transient boolean textSent;
+
   private transient IMessageHandler messageHandler;
 
   public IMessageHandler getMessageHandler() {

@@ -13,6 +13,7 @@ public class AltGetAllElementsParams extends AltMessage {
     private By cameraBy = By.NAME;
     private String cameraValue = "";
     private boolean enabled = true;
+    private boolean withText = false;
 
     public Builder() {}
 
@@ -27,11 +28,22 @@ public class AltGetAllElementsParams extends AltMessage {
       return this;
     }
 
+    /**
+     * If true, each returned object also carries its text in {@link com.alttester.AltObject#text} (null for
+     * objects without text). If the SDK in the app is too old to send texts, the driver reads them
+     * with one getText call per object. Defaults to false.
+     */
+    public AltGetAllElementsParams.Builder withText(boolean withText) {
+      this.withText = withText;
+      return this;
+    }
+
     public AltGetAllElementsParams build() {
       AltGetAllElementsParams altGetAllElementsParameters = new AltGetAllElementsParams();
       altGetAllElementsParameters.cameraBy = this.cameraBy;
       altGetAllElementsParameters.cameraValue = this.cameraValue;
       altGetAllElementsParameters.enabled = this.enabled;
+      altGetAllElementsParameters.setWithText(this.withText);
       return altGetAllElementsParameters;
     }
   }
@@ -48,6 +60,7 @@ public class AltGetAllElementsParams extends AltMessage {
 
   private By cameraBy;
   private boolean enabled;
+  private Boolean withText;
   private String cameraValue;
 
   public By getCameraBy() {
@@ -64,5 +77,14 @@ public class AltGetAllElementsParams extends AltMessage {
 
   public void setEnabled(boolean enabled) {
     this.enabled = enabled;
+  }
+
+  public boolean isWithText() {
+    return withText != null && withText;
+  }
+
+  public void setWithText(boolean withText) {
+    // Null is left out of the request, so the request is unchanged unless texts are asked for.
+    this.withText = withText ? Boolean.TRUE : null;
   }
 }

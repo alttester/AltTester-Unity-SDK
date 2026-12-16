@@ -16,6 +16,7 @@ public class AltFindObjectsParams extends AltMessage {
     private By cameraBy = By.NAME;
     private String cameraValue = "";
     private boolean enabled = true;
+    private boolean withText = false;
 
     public Builder(AltDriver.By by, String value) {
       this.by = by;
@@ -33,6 +34,16 @@ public class AltFindObjectsParams extends AltMessage {
       return this;
     }
 
+    /**
+     * If true, each returned object also carries its text in {@link com.alttester.AltObject#text} (null for
+     * objects without text). If the SDK in the app is too old to send texts, the driver reads them
+     * with one getText call per object. Defaults to false.
+     */
+    public AltFindObjectsParams.Builder withText(boolean withText) {
+      this.withText = withText;
+      return this;
+    }
+
     public AltFindObjectsParams build() {
       AltFindObjectsParams altFindObjectsParameters = new AltFindObjectsParams();
       altFindObjectsParameters.by = this.by;
@@ -40,6 +51,7 @@ public class AltFindObjectsParams extends AltMessage {
       altFindObjectsParameters.cameraBy = this.cameraBy;
       altFindObjectsParameters.cameraValue = this.cameraValue;
       altFindObjectsParameters.enabled = this.enabled;
+      altFindObjectsParameters.setWithText(this.withText);
       return altFindObjectsParameters;
     }
   }
@@ -67,6 +79,7 @@ public class AltFindObjectsParams extends AltMessage {
   private By cameraBy;
   private String cameraPath;
   private boolean enabled;
+  private Boolean withText;
   private String value;
   private String cameraValue;
 
@@ -108,5 +121,14 @@ public class AltFindObjectsParams extends AltMessage {
 
   public void setEnabled(boolean enabled) {
     this.enabled = enabled;
+  }
+
+  public boolean isWithText() {
+    return withText != null && withText;
+  }
+
+  public void setWithText(boolean withText) {
+    // Null is left out of the request, so the request is unchanged unless texts are asked for.
+    this.withText = withText ? Boolean.TRUE : null;
   }
 }

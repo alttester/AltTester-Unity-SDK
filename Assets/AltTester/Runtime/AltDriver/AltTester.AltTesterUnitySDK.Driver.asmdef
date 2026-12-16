@@ -7,7 +7,7 @@
     "allowUnsafeCode": false,
     "overrideReferences": true,
     "precompiledReferences": [
-        "NLog.dll",
+        "AltTester.NLog.dll",
         "Newtonsoft.Json.dll",
         "altwebsocket-sharp.dll"
     ],

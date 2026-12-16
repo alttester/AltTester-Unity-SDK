@@ -33,7 +33,32 @@ namespace AltTester.AltTesterUnitySDK.Commands
     {
         private static readonly NLog.Logger logger = AltTesterLogManager.Instance.GetCurrentClassLogger();
 
+        private JsonSerializerSettings argumentJsonSerializerSettings;
+
         protected AltReflectionMethodsCommand(TParam cmdParams) : base(cmdParams) { }
+
+        /// <summary>
+        /// Settings for turning driver arguments into values. Same as <see cref="AltCommand{TParam, TResult}.JsonSerializerSettings"/>,
+        /// plus <see cref="AltObjectArgumentConverter"/> so an AltObject argument resolves to the existing
+        /// GameObject or Component instead of Newtonsoft constructing a new one.
+        /// </summary>
+        protected JsonSerializerSettings ArgumentJsonSerializerSettings
+        {
+            get
+            {
+                if (argumentJsonSerializerSettings == null)
+                {
+                    argumentJsonSerializerSettings = new JsonSerializerSettings
+                    {
+                        ContractResolver = JsonSerializerSettings.ContractResolver,
+                        ReferenceLoopHandling = JsonSerializerSettings.ReferenceLoopHandling,
+                        Culture = JsonSerializerSettings.Culture
+                    };
+                    argumentJsonSerializerSettings.Converters.Add(new AltObjectArgumentConverter());
+                }
+                return argumentJsonSerializerSettings;
+            }
+        }
 
         public Type GetType(string typeName, string assemblyName)
         {
@@ -115,11 +140,8 @@ namespace AltTester.AltTesterUnitySDK.Commands
             {
                 try
                 {
-
-                    parameterValues[i] = JsonConvert.DeserializeObject(parameters[i], parameterInfos[i].ParameterType
-                      , JsonSerializerSettings);
+                    parameterValues[i] = JsonConvert.DeserializeObject(parameters[i], parameterInfos[i].ParameterType, ArgumentJsonSerializerSettings);
                 }
-
                 catch (Newtonsoft.Json.JsonException)
                 {
                     throw new FailedToParseArgumentsException(string.Format("Could not parse parameter '{0}' to type {1}", parameters[i], parameterInfos[i].ParameterType));
@@ -223,7 +245,7 @@ namespace AltTester.AltTesterUnitySDK.Commands
             }
             else
             {
-                setValue(instance, memberInfo, index, valueAsString, value.GetType());
+                setValue(instance, memberInfo, index, valueAsString, getValueType(memberInfo, index, value));
                 return instance;
             }
         }
@@ -323,6 +345,33 @@ namespace AltTester.AltTesterUnitySDK.Commands
             }
         }
 
+        /// <summary>
+        /// The type to deserialize a new member value into. Usually the runtime type of the current
+        /// value. For a GameObject or Component member it is the declared type, so an AltObject value
+        /// resolves against what the member accepts and also works when the member is currently null.
+        /// </summary>
+        private static Type getValueType(MemberInfo memberInfo, int index, object currentValue)
+        {
+            Type declaredType = memberInfo.MemberType == MemberTypes.Property
+                ? ((PropertyInfo)memberInfo).PropertyType
+                : ((FieldInfo)memberInfo).FieldType;
+            if (index != -1)
+                declaredType = getElementType(declaredType);
+
+            if (declaredType != null && AltObjectArgumentConverter.IsUnityObjectArgumentType(declaredType))
+                return declaredType;
+            return currentValue.GetType();
+        }
+
+        private static Type getElementType(Type collectionType)
+        {
+            if (collectionType.IsArray)
+                return collectionType.GetElementType();
+            if (collectionType.IsGenericType && collectionType.GetGenericArguments().Length == 1)
+                return collectionType.GetGenericArguments()[0];
+            return null;
+        }
+
         public object SetElementOfListObject(int index, object enumerable, object value)
         {
             var list = (IList)enumerable;
@@ -337,7 +386,7 @@ namespace AltTester.AltTesterUnitySDK.Commands
             object value;
             try
             {
-                value = Newtonsoft.Json.JsonConvert.DeserializeObject(valueString, type, JsonSerializerSettings);
+                value = Newtonsoft.Json.JsonConvert.DeserializeObject(valueString, type, ArgumentJsonSerializerSettings);
             }
             catch (Newtonsoft.Json.JsonException e)
             {

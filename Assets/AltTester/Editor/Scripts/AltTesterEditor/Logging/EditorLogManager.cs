@@ -17,11 +17,12 @@
 
 using System;
 using AltTester.AltTesterSDK.Driver.Logging;
-using NLog;
-using NLog.Layouts;
 
 namespace AltTester.AltTesterUnitySDK.Editor.Logging
 {
+    using NLog;
+    using NLog.Layouts;
+
     public class EditorLogManager
     {
         public static LogFactory Instance { get { return instance.Value; } }

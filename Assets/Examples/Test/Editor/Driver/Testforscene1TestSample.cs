@@ -1658,6 +1658,118 @@ namespace AltTester.AltTesterSDK.Driver.Tests
             Assert.IsTrue(data);
         }
 
+        // An AltObject passed as an argument must resolve to the object FindObject found.
+        // Before the fix a GameObject parameter got a new, empty GameObject with the same name
+        // (added to the scene on every call) and a Component parameter failed to parse.
+        [Test]
+        public void TestCallMethodWithGameObjectArgument()
+        {
+            var eventSystem = altDriver.FindObject(By.NAME, "EventSystem");
+            var button = altDriver.FindObject(By.PATH, "/Canvas/Button");
+            int buttonCount = altDriver.FindObjects(By.NAME, "Button").Count;
+
+            eventSystem.CallComponentMethod<string>("UnityEngine.EventSystems.EventSystem", "SetSelectedGameObject", "UnityEngine.UI", new object[] { button });
+
+            var selectedParent = eventSystem.GetComponentProperty<string>("UnityEngine.EventSystems.EventSystem", "currentSelectedGameObject.transform.parent.name", "UnityEngine.UI");
+            Assert.AreEqual("Canvas", selectedParent);
+            Assert.AreEqual(buttonCount, altDriver.FindObjects(By.NAME, "Button").Count);
+        }
+
+        [Test]
+        public void TestCallMethodWithComponentArgument()
+        {
+            var canvas = altDriver.FindObject(By.PATH, "/Canvas");
+            var capsule = altDriver.FindObject(By.NAME, "Capsule");
+            var capsuleInfo = altDriver.FindObject(By.PATH, "/Canvas/CapsuleInfo");
+
+            Assert.IsTrue(capsuleInfo.CallComponentMethod<bool>("UnityEngine.Transform", "IsChildOf", "UnityEngine.CoreModule", new object[] { canvas }));
+            Assert.IsFalse(capsuleInfo.CallComponentMethod<bool>("UnityEngine.Transform", "IsChildOf", "UnityEngine.CoreModule", new object[] { capsule }));
+        }
+
+        [Test]
+        public void TestCallStaticMethodWithObjectArguments()
+        {
+            var button = altDriver.FindObject(By.PATH, "/Canvas/Button");
+            var canvas = altDriver.FindObject(By.PATH, "/Canvas");
+
+            Assert.IsTrue(altDriver.CallStaticMethod<bool>("UnityEngine.Object", "op_Equality", "UnityEngine.CoreModule", new object[] { button, button }));
+            Assert.IsFalse(altDriver.CallStaticMethod<bool>("UnityEngine.Object", "op_Equality", "UnityEngine.CoreModule", new object[] { button, canvas }));
+        }
+
+        [Test]
+        public void TestCallMethodWithArgumentObjectNotFound()
+        {
+            var eventSystem = altDriver.FindObject(By.NAME, "EventSystem");
+            var button = altDriver.FindObject(By.PATH, "/Canvas/Button");
+            int buttonCount = altDriver.FindObjects(By.NAME, "Button").Count;
+            var missing = new AltObject(button.name, id: 0); // no Unity object has instance id 0
+
+            var exception = Assert.Throws<NotFoundException>(() =>
+                eventSystem.CallComponentMethod<string>("UnityEngine.EventSystems.EventSystem", "SetSelectedGameObject", "UnityEngine.UI", new object[] { missing }));
+
+            StringAssert.Contains("id=0", exception.Message);
+            Assert.AreEqual(buttonCount, altDriver.FindObjects(By.NAME, "Button").Count);
+        }
+
+        [Test]
+        public void TestCallMethodWithGameObjectArgumentThatIsNotAnAltObject()
+        {
+            var eventSystem = altDriver.FindObject(By.NAME, "EventSystem");
+            int buttonCount = altDriver.FindObjects(By.NAME, "Button").Count;
+            var notAnAltObject = new Dictionary<string, string> { { "name", "Button" } };
+
+            Assert.Throws<FailedToParseArgumentsException>(() =>
+                eventSystem.CallComponentMethod<string>("UnityEngine.EventSystems.EventSystem", "SetSelectedGameObject", "UnityEngine.UI", new object[] { notAnAltObject }));
+
+            Assert.AreEqual(buttonCount, altDriver.FindObjects(By.NAME, "Button").Count);
+        }
+
+        [Test]
+        public void TestSetComponentPropertyWithComponentValue()
+        {
+            var capsule = altDriver.FindObject(By.NAME, "Capsule");
+            var buttonText = altDriver.FindObject(By.PATH, "/Canvas/Button/Text");
+
+            capsule.SetComponentProperty("AltExampleScriptCapsule", "capsuleInfo", buttonText, "Assembly-CSharp");
+
+            var parentName = capsule.GetComponentProperty<string>("AltExampleScriptCapsule", "capsuleInfo.transform.parent.name", "Assembly-CSharp");
+            Assert.AreEqual("Button", parentName);
+        }
+
+        // Awake fills capsuleInfo, so clear it first: assigning to a null member has no current
+        // value to take the type from and must use the member's declared type.
+        [Test]
+        public void TestSetComponentPropertyWithComponentValueOnNullMember()
+        {
+            var capsule = altDriver.FindObject(By.NAME, "Capsule");
+            var buttonText = altDriver.FindObject(By.PATH, "/Canvas/Button/Text");
+
+            capsule.SetComponentProperty("AltExampleScriptCapsule", "capsuleInfo", null, "Assembly-CSharp");
+            capsule.SetComponentProperty("AltExampleScriptCapsule", "capsuleInfo", buttonText, "Assembly-CSharp");
+
+            var parentName = capsule.GetComponentProperty<string>("AltExampleScriptCapsule", "capsuleInfo.transform.parent.name", "Assembly-CSharp");
+            Assert.AreEqual("Button", parentName);
+        }
+
+        [Test]
+        public void TestCallMethodWithArgumentIdOutOfIntRange()
+        {
+            var eventSystem = altDriver.FindObject(By.NAME, "EventSystem");
+            var outOfRangeId = new Dictionary<string, object> { { "name", "Button" }, { "id", 2147483648L } };
+
+            Assert.Throws<FailedToParseArgumentsException>(() =>
+                eventSystem.CallComponentMethod<string>("UnityEngine.EventSystems.EventSystem", "SetSelectedGameObject", "UnityEngine.UI", new object[] { outOfRangeId }));
+        }
+
+        [Test]
+        public void TestSetComponentPropertyWithObjectMissingTheComponent()
+        {
+            var capsule = altDriver.FindObject(By.NAME, "Capsule");
+
+            Assert.Throws<ComponentNotFoundException>(() =>
+                capsule.SetComponentProperty("AltExampleScriptCapsule", "capsuleInfo", capsule, "Assembly-CSharp"));
+        }
+
         [TestCase("//Dialog[0]", "Dialog", false)]
         [TestCase("//Text[-1]", "Text", true)]
         public void TestFindIndexer(string path, string expectedResult, bool enabled)
@@ -1950,6 +2062,43 @@ namespace AltTester.AltTesterSDK.Driver.Tests
             altDriver.EndTouch(id);
         }
 
+        private string getSelectedObjectName()
+        {
+            return altDriver.GetStaticProperty<string>("AltExampleScriptDragMe", "SelectedObjectName", "Assembly-CSharp");
+        }
+
+        // A Selectable selects itself in OnPointerDown, as with a real finger. The input module must not
+        // clear that selection, nor select a non-Selectable pointer-down handler instead.
+        [Test]
+        public void TestTouchOnButtonSelectsIt()
+        {
+            var button = altDriver.FindObject(By.NAME, "UIButton");
+            var id = altDriver.BeginTouch(button.GetScreenPosition());
+            altDriver.EndTouch(id);
+            Thread.Sleep(100);
+
+            Assert.AreEqual("UIButton", getSelectedObjectName());
+        }
+
+        // Like Unity's StandaloneInputModule, a press anywhere other than the selected object clears the
+        // selection, so a game that ignores taps while something is selected keeps responding.
+        [Test]
+        public void TestTouchOutsideSelectedButtonClearsSelection()
+        {
+            var button = altDriver.FindObject(By.NAME, "UIButton");
+            var id = altDriver.BeginTouch(button.GetScreenPosition());
+            altDriver.EndTouch(id);
+            Thread.Sleep(100);
+            Assert.AreEqual("UIButton", getSelectedObjectName());
+
+            var capsule = altDriver.FindObject(By.NAME, "Capsule");
+            id = altDriver.BeginTouch(capsule.GetScreenPosition());
+            altDriver.EndTouch(id);
+            Thread.Sleep(100);
+
+            Assert.AreEqual("", getSelectedObjectName());
+        }
+
         [Test]
         public void TestTapReportsCompleteTouchDataToPollingScripts()
         {
@@ -2105,6 +2254,17 @@ namespace AltTester.AltTesterSDK.Driver.Tests
             }
             Assert.AreEqual(0, buttons[0].GetComponentProperty<int>("AltScrollViewButtonController", "Counter", "Assembly-CSharp"));
         }
+
+        // The ScrollRect around the button must not take over the press while the pointer stays still.
+        [Test]
+        public void TestHoldButtonInScrollViewClicksTheButton()
+        {
+            altDriver.LoadScene("Scene 11 ScrollView Scene");
+            var button = altDriver.FindObjects(By.PATH, "//Content/*")[0];
+            altDriver.HoldButton(button.GetScreenPosition(), 0.5f);
+            Assert.AreEqual(1, button.WaitForComponentProperty<int>("AltScrollViewButtonController", "Counter", 1, "Assembly-CSharp"));
+        }
+
         [Test]
         public void TestCallPrivateMethod()
         {

@@ -40,8 +40,15 @@ namespace AltTester.AltTesterUnitySDK.Communication
         private readonly string deviceInstanceId;
         private readonly string appId;
         private readonly bool secureMode;
+        public const string StartErrorMessage = "An error occurred while starting the AltTester(R) client.";
+        // Each Connect() and Close() starts a new generation. A queued connect only goes ahead
+        // if no Close() or newer Connect() happened during its proxy lookup.
+        private readonly object connectLock = new object();
+        private int connectGeneration;
+        // The proxy the current connection attempt goes through, null once it opened or when there is none.
+        private volatile string unconfirmedProxyUri;
         private ProxyFinder proxyFinder;
-        private ProxyFinder ProxyFinder
+        private ProxyFinder ProxyLookup
         {
             get
             {
@@ -61,6 +68,8 @@ namespace AltTester.AltTesterUnitySDK.Communication
         public bool IsConnected { get { return this.wsClient != null && this.wsClient.IsAlive; } }
 
         public WebSocketState ReadyState { get { return this.wsClient.ReadyState; } }
+
+        private string ProxyTarget { get { return string.Format("http://{0}:{1}", host, port); } }
 
         public RuntimeWebSocketClient(string host, int port, string path, string appName, string platform, string platformVersion, string deviceInstanceId, string appId = null, bool secureMode = false)
         {
@@ -87,19 +96,19 @@ namespace AltTester.AltTesterUnitySDK.Communication
             //    UnityEngine.Debug.Log($"[{logData.Level}] {logData.Date.ToString("yyyy-MM-dd HH:mm:ss.ffff")} - {logData.Message}");
             // };
 
-            string proxyUri = ProxyFinder.GetProxy(string.Format("http://{0}:{1}", host, port), host);
-            if (proxyUri != null)
-            {
-                wsClient.SetProxy(proxyUri, null, null);
-            }
+            // The proxy lookup runs in Connect(), on a background thread. On iOS it can
+            // download a PAC file, and this constructor runs on the Unity main thread.
 
             wsClient.OnOpen += (sender, message) =>
             {
+                unconfirmedProxyUri = null;
                 if (this.OnConnect != null) this.OnConnect();
             };
 
             wsClient.OnClose += (sender, args) =>
             {
+                // Closed before it opened: the proxy may be gone, so look it up again on the next connect.
+                ProxyFinder.ForgetProxy(ProxyTarget, unconfirmedProxyUri);
                 if (this.OnDisconnect != null) this.OnDisconnect(args.Code, args.Reason);
             };
 
@@ -116,22 +125,71 @@ namespace AltTester.AltTesterUnitySDK.Communication
 
         public void Connect()
         {
-            try
+            int generation;
+            lock (connectLock)
             {
-                this.wsClient.ConnectAsync();
+                generation = ++connectGeneration;
             }
-            catch (InvalidOperationException e)
+            string proxyTarget = ProxyTarget;
+
+            // Android looks up the proxy through Java (ProxySelector) and must do it on this thread:
+            // on a thread-pool thread Unity can't load the app's Java classes, the call silently
+            // returns no proxy, and behind a proxy (e.g. BrowserStack Local) the app can't connect.
+            // The lookup only reads the system settings, so it doesn't block.
+            // Checked at runtime, not with #if UNITY_ANDROID: the packaged SDK ships one precompiled
+            // module for Android, iOS and desktop, built without the UNITY_ANDROID symbol.
+            bool lookUpOnThisThread = UnityEngine.Application.platform == UnityEngine.RuntimePlatform.Android;
+            string proxyFoundOnThisThread = lookUpOnThisThread ? ProxyLookup.GetProxy(proxyTarget, host) : null;
+
+            // Connect on a background thread. On iOS the proxy lookup happens there too, because
+            // it can download a PAC file and must never block the Unity main thread.
+            ThreadPool.QueueUserWorkItem(_ =>
             {
-                throw new InvalidOperationException("Could not connect", e);
-            }
-            catch (Exception ex)
-            {
-                throw new RuntimeWebSocketClientException("An error occurred while starting the AltTester(R) client.", ex);
-            }
+                try
+                {
+                    string proxyUri = lookUpOnThisThread ? proxyFoundOnThisThread : ProxyLookup.GetProxy(proxyTarget, host);
+                    // The check, SetProxy and ConnectAsync run under the same lock as Close(),
+                    // so a Close() can't slip in between. ConnectAsync() returns immediately.
+                    lock (connectLock)
+                    {
+                        if (generation != connectGeneration)
+                        {
+                            logger.Debug("The client was closed during the proxy lookup; not connecting.");
+                            return;
+                        }
+
+                        if (proxyUri != null)
+                        {
+                            try
+                            {
+                                wsClient.SetProxy(proxyUri, null, null);
+                                unconfirmedProxyUri = proxyUri;
+                            }
+                            catch (ArgumentException ex)
+                            {
+                                logger.Warn("Ignoring proxy " + proxyUri + ": " + ex.Message);
+                            }
+                        }
+
+                        this.wsClient.ConnectAsync();
+                    }
+                }
+                catch (Exception ex)
+                {
+                    // Connect() has already returned, so the error can't be thrown to the caller;
+                    // AltDialog.onError recognises this message and restarts the client.
+                    logger.Error(ex, StartErrorMessage);
+                    if (this.OnError != null) this.OnError.Invoke(StartErrorMessage, ex);
+                }
+            });
         }
 
         public void Close()
         {
+            lock (connectLock)
+            {
+                connectGeneration++;
+            }
             wsClient.CloseAsync();
         }
 

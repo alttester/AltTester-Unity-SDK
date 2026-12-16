@@ -230,6 +230,10 @@ Before running your tests you need to start the instrumented Unity application. 
         2. In platform section select WebGL
         3. Click Build & Run
 
+        .. note::
+
+            If your app uses the WebGPU graphics API on Unity 6.7 or later, screenshots and the AltTester® Desktop live view need WebAssembly 2023 (Player Settings -> Web -> Publishing Settings). Without it, use WebGL 2. See :doc:`known-issues`.
+
 .. note::
 
     You can switch between the regular and the AltTester® input by toggling the box with the `AltTester® Input` label. Take into consideration that if you are using the New Input System, then after activating the AltTester® input, you will only be able to interact with the instrumented build via your automated tests or the AltTester® Desktop.
@@ -368,7 +372,7 @@ AltTester® package contains AltDriver class used to connect to the instrumented
                 <dependency>
                     <groupId>com.alttester</groupId>
                     <artifactId>alttester</artifactId>
-                    <version>2.4.1</version>
+                    <version>2.4.2</version>
                 </dependency>
 
             .. code-block:: console

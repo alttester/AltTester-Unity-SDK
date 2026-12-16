@@ -102,6 +102,16 @@ namespace AltTester.AltTesterSDK.Driver.Commands
     [Command("findObjects")]
     public class AltGameFindObjectsParams : BaseGameFindObjectParams
     {
+        /// <summary>
+        /// When true, every returned object carries its text (null for objects without one). Older SDKs ignore it.
+        /// </summary>
+        public bool withText = false;
+
+        public bool ShouldSerializewithText()
+        {
+            return withText;
+        }
+
         public AltGameFindObjectsParams(List<BoundCondition> objectConditions, List<BoundCondition> cameraConditions, bool enabled) : base(objectConditions, cameraConditions, enabled)
         {
             commandName = "findObjects";
@@ -110,6 +120,16 @@ namespace AltTester.AltTesterSDK.Driver.Commands
     [Command("getAllLoadedScenesAndObjects")]
     public class AltGameGetAllLoadedScenesAndObjectsParams : BaseGameFindObjectParams
     {
+        /// <summary>
+        /// When true, every returned object carries its text (null for objects without one). Older SDKs ignore it.
+        /// </summary>
+        public bool withText = false;
+
+        public bool ShouldSerializewithText()
+        {
+            return withText;
+        }
+
         public AltGameGetAllLoadedScenesAndObjectsParams(List<BoundCondition> objectConditions, List<BoundCondition> cameraConditions, bool enabled) : base(objectConditions, cameraConditions, enabled)
         {
             commandName = "findObjects";
@@ -127,6 +147,16 @@ namespace AltTester.AltTesterSDK.Driver.Commands
     [Command("findObjects")]
     public class AltFindObjectsParams : BaseFindObjectsParams
     {
+        /// <summary>
+        /// When true, every returned object carries its text (null for objects without one). Older SDKs ignore it.
+        /// </summary>
+        public bool withText = false;
+
+        public bool ShouldSerializewithText()
+        {
+            return withText;
+        }
+
         public AltFindObjectsParams(string path, By cameraBy, string cameraPath, bool enabled) : base(path, cameraBy, cameraPath, enabled)
         {
         }
@@ -151,6 +181,16 @@ namespace AltTester.AltTesterSDK.Driver.Commands
     [Command("getAllLoadedScenesAndObjects")]
     public class AltGetAllLoadedScenesAndObjectsParams : BaseFindObjectsParams
     {
+        /// <summary>
+        /// When true, every returned object carries its text (null for objects without one). Older SDKs ignore it.
+        /// </summary>
+        public bool withText = false;
+
+        public bool ShouldSerializewithText()
+        {
+            return withText;
+        }
+
         public AltGetAllLoadedScenesAndObjectsParams(string path, By cameraBy, string cameraPath, bool enabled) : base(path, cameraBy, cameraPath, enabled)
         {
 

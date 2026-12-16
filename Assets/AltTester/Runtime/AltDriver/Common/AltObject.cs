@@ -25,8 +25,43 @@ namespace AltTester.AltTesterSDK.Driver
         public int idCamera;
         public int transformParentId;
         public int transformId;
+        private string textValue;
+
+        /// <summary>
+        /// The object's text, as GetText returns it, or null when the object has no text.
+        /// Only set when FindObjects was sent with withText; null otherwise, also when the SDK is older than the flag.
+        /// Use <see cref="textSent"/> to tell "no text" from "the SDK sent no text".
+        /// </summary>
+        public string text
+        {
+            get { return textValue; }
+            set
+            {
+                textValue = value;
+                textSent = true;
+            }
+        }
+
+        /// <summary>
+        /// True when <see cref="text"/> was set, which for an object read from a reply means the reply had a text key
+        /// (null included). False when the command had no withText, or the SDK is older than the flag and ignored it.
+        /// </summary>
+        [Newtonsoft.Json.JsonIgnore]
+        public bool textSent { get; private set; }
+        /// <summary>
+        /// When true, <see cref="text"/> is written when this object is serialized, null included.
+        /// The SDK sets it for replies to commands sent with withText, so other replies and the objects
+        /// the driver sends back as command arguments are unchanged.
+        /// </summary>
+        [Newtonsoft.Json.JsonIgnore]
+        public bool serializeText;
         [Newtonsoft.Json.JsonIgnore]
         public IDriverCommunication CommHandler;
+
+        public bool ShouldSerializetext()
+        {
+            return serializeText;
+        }
 
         public AltObject(string name, int id = 0, int x = 0, int y = 0, int z = 0, int mobileY = 0, string type = "", bool enabled = true, float worldX = 0, float worldY = 0, float worldZ = 0, int idCamera = 0, int transformParentId = 0, int transformId = 0)
         {
