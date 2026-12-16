@@ -852,6 +852,31 @@ Test Scene Unload Notification Listener
     Remove Notification Listener    UNLOADSCENE
     Should Be True    ${notification_triggered}    Notification callback was not triggered
 
+Test Get All Elements With Text
+    ${elements}=    Get All Elements    with_text=${True}
+    ${has_text}=    Rows Carry Text    ${elements}
+    Should Be True    ${has_text}
+    ${capsule_info}=    Find Object    NAME    CapsuleInfo
+    ${expected}=    Get Text    ${capsule_info}
+    FOR    ${element}    IN    @{elements}
+        ${name}=    Get Object Name    ${element}
+        ${text}=    Get Object Found Text    ${element}
+        Run Keyword If    '${name}' == 'CapsuleInfo'    Should Be Equal    ${text}    ${expected}
+        Run Keyword If    '${name}' == 'Capsule'    Should Be Equal    ${text}    ${None}
+    END
+
+Test Get All Elements Without Text Is Unchanged
+    ${elements}=    Get All Elements
+    ${has_text}=    Rows Carry Text    ${elements}
+    Should Not Be True    ${has_text}
+
+Test Find Objects Which Contain With Text
+    ${objects}=    Find Objects Which Contain    NAME    CapsuleInfo    with_text=${True}
+    Length Should Be    ${objects}    1
+    ${expected}=    Get Text    ${objects}[0]
+    ${text}=    Get Object Found Text    ${objects}[0]
+    Should Be Equal    ${text}    ${expected}
+
 *** Keywords ***
 SetUp Tests
     Reset Input

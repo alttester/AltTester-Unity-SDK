@@ -73,11 +73,24 @@ public class Input
         set { UnityEngine.Input.compositionCursorPos = value; }
     }
 
+#if UNITY_6000_7_OR_NEWER
     public static bool BackButtonLeavesApp
     {
-        get { return UnityEngine.Input.backButtonLeavesApp; }
-        set { UnityEngine.Input.backButtonLeavesApp = value; }
+        get { return UnityEngine.Application.backButtonLeavesApp; }
+        set { UnityEngine.Application.backButtonLeavesApp = value; }
     }
+#else
+    // Unity 6.7 moved Input.backButtonLeavesApp to Application.backButtonLeavesApp and marked the old one obsolete.
+    private static readonly System.Reflection.PropertyInfo backButtonLeavesAppProperty =
+        typeof(UnityEngine.Application).GetProperty("backButtonLeavesApp", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
+        ?? typeof(UnityEngine.Input).GetProperty("backButtonLeavesApp", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
+
+    public static bool BackButtonLeavesApp
+    {
+        get { return backButtonLeavesAppProperty != null && (bool)backButtonLeavesAppProperty.GetValue(null); }
+        set { if (backButtonLeavesAppProperty != null) backButtonLeavesAppProperty.SetValue(null, value); }
+    }
+#endif
 
     [System.Obsolete]
     public static bool isGyroAvailable => UnityEngine.Input.isGyroAvailable;

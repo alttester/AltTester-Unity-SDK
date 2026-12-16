@@ -259,6 +259,16 @@ public class TestsSampleScene1 extends BaseTest {
     // just want to see that it returns a value and is different than 0
     assertNotEquals(0, screensize[0]);
     assertNotEquals(0, screensize[1]);
+    // The driver asks the SDK through its own command, so it must agree with
+    // Unity's Screen
+    int screenWidth = altDriver.callStaticMethod(new AltCallStaticMethodParams.Builder(
+        "UnityEngine.Screen", "get_width", "UnityEngine.CoreModule", new Object[] {})
+        .build(), Integer.class);
+    int screenHeight = altDriver.callStaticMethod(new AltCallStaticMethodParams.Builder(
+        "UnityEngine.Screen", "get_height", "UnityEngine.CoreModule", new Object[] {})
+        .build(), Integer.class);
+    assertEquals(screenWidth, screensize[0]);
+    assertEquals(screenHeight, screensize[1]);
   }
 
   @Test
@@ -1869,5 +1879,42 @@ public class TestsSampleScene1 extends BaseTest {
               altDriver.setImplicitTimeout(-5);
             });
     assertTrue(exception.getMessage().contains("Timeout cannot be negative"));
+  }
+
+  @Test
+  public void testGetAllElementsWithText() {
+    AltObject[] objects =
+        altDriver.getAllElements(new AltGetAllElementsParams.Builder().withText(true).build());
+
+    assertTrue(AltDriver.rowsCarryText(objects));
+    AltObject capsuleInfo = null;
+    AltObject capsule = null;
+    for (AltObject object : objects) {
+      assertTrue(object.textSent);
+      if (object.name.equals("CapsuleInfo")) capsuleInfo = object;
+      if (object.name.equals("Capsule")) capsule = object;
+    }
+    assertNotNull(capsuleInfo);
+    assertEquals(capsuleInfo.getText(), capsuleInfo.text);
+    assertNotNull(capsule);
+    assertNull(capsule.text);
+  }
+
+  @Test
+  public void testGetAllElementsWithoutTextIsUnchanged() {
+    AltObject[] objects = altDriver.getAllElements(new AltGetAllElementsParams.Builder().build());
+
+    assertFalse(AltDriver.rowsCarryText(objects));
+    for (AltObject object : objects) assertNull(object.text);
+  }
+
+  @Test
+  public void testFindObjectsWhichContainWithText() {
+    AltObject[] objects =
+        altDriver.findObjectsWhichContain(
+            new AltFindObjectsParams.Builder(By.NAME, "CapsuleInfo").withText(true).build());
+
+    assertEquals(1, objects.length);
+    assertEquals(objects[0].getText(), objects[0].text);
   }
 }

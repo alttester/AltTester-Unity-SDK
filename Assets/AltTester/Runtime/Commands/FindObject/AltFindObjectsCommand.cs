@@ -23,7 +23,12 @@ namespace AltTester.AltTesterUnitySDK.Commands
 {
     class AltFindObjectsCommand : AltBaseFindObjectsCommand<List<AltObject>>
     {
-        public AltFindObjectsCommand(BaseGameFindObjectParams cmdParams) : base(cmdParams) { }
+        public AltFindObjectsCommand(AltGameFindObjectsParams cmdParams) : base(cmdParams)
+        {
+            withText = cmdParams.withText;
+        }
+
+        private readonly bool withText;
 
         public override List<AltObject> Execute()
         {
@@ -36,7 +41,7 @@ namespace AltTester.AltTesterUnitySDK.Commands
             var foundObjects = new List<AltObject>();
             foreach (UnityEngine.GameObject testableObject in FindObjects(null, CommandParams.objectConditions, 0, false, CommandParams.enabled))
             {
-                foundObjects.Add(AltRunner._altRunner.GameObjectToAltObject(testableObject, camera));
+                foundObjects.Add(AltObjectTexts.WithText(AltRunner._altRunner.GameObjectToAltObject(testableObject, camera), testableObject, withText));
             }
 
             return foundObjects;

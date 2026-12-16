@@ -65,6 +65,7 @@ import com.alttester.Commands.UnityCommand.AltDeleteKeyPlayerPref;
 import com.alttester.Commands.UnityCommand.AltDeletePlayerPref;
 import com.alttester.Commands.UnityCommand.AltFloatGetKeyPlayerPref;
 import com.alttester.Commands.UnityCommand.AltGetAllLoadedScenes;
+import com.alttester.Commands.UnityCommand.AltGetApplicationScreenSize;
 import com.alttester.Commands.UnityCommand.AltGetCurrentScene;
 import com.alttester.Commands.UnityCommand.AltGetTimeScale;
 import com.alttester.Commands.UnityCommand.AltIntGetKeyPlayerPref;
@@ -86,7 +87,7 @@ import org.slf4j.LoggerFactory;
 
 public class AltDriver {
   private static final Logger logger = LoggerFactory.getLogger(AltDriver.class);
-  public static final String VERSION = "2.4.1";
+  public static final String VERSION = "2.4.2";
 
   public static enum PlayerPrefsKeyType {
     Int(1),
@@ -304,50 +305,62 @@ public class AltDriver {
     }
   }
 
+  /**
+   * Returns the size of the application's screen.
+   *
+   * @return The width and height of the screen in pixels, as {width, height}.
+   */
   public int[] getApplicationScreenSize() {
-
-    AltCallStaticMethodParams altCallStaticMethodParamsWidth = new AltCallStaticMethodParams.Builder(
-        "UnityEngine.Screen", "get_width", "UnityEngine.CoreModule", new Object[] {})
-        .build();
-    int screenWidth = callStaticMethod(altCallStaticMethodParamsWidth, Integer.class);
-    AltCallStaticMethodParams altCallStaticMethodParamsHeight = new AltCallStaticMethodParams.Builder(
-        "UnityEngine.Screen", "get_height", "UnityEngine.CoreModule", new Object[] {})
-        .build();
-    int screenHeight = callStaticMethod(altCallStaticMethodParamsHeight, Integer.class);
-
-    return new int[] { screenWidth, screenHeight };
+    int[] response = new AltGetApplicationScreenSize(this.connection.messageHandler).Execute();
+    Utils.sleepFor(this.connection.messageHandler.getDelayAfterCommand());
+    return response;
   }
 
-  private String[] splitVersion(String version) {
+  private static String[] splitVersion(String version) {
     String[] parts = version.split("\\.");
     return new String[] { parts[0], (parts.length > 1) ? parts[1] : "" };
+  }
+
+  /**
+   * Returns whether the driver supports the AltTester(R) SDK it connected to.
+   * Unity SDKs (2.x and later) must match the driver's major and minor version;
+   * each can have its own patch version. Unreal SDKs (1.x) have their own
+   * version line and are always accepted.
+   */
+  static boolean isServerVersionSupported(String serverVersion, String driverVersion) {
+    int serverMajor, serverMinor, driverMajor, driverMinor;
+    try {
+      String[] serverParts = splitVersion(serverVersion);
+      String[] driverParts = splitVersion(driverVersion);
+      serverMajor = Integer.parseInt(serverParts[0]);
+      serverMinor = Integer.parseInt(serverParts[1]);
+      driverMajor = Integer.parseInt(driverParts[0]);
+      driverMinor = Integer.parseInt(driverParts[1]);
+    } catch (NumberFormatException e) {
+      return false;
+    }
+
+    if (serverMajor == 1) {
+      return true;
+    }
+
+    return serverMajor == driverMajor && serverMinor == driverMinor;
   }
 
   private void checkServerVersion() {
     String serverVersion = getServerVersion();
 
-    String[] serverParts = splitVersion(serverVersion);
-    int serverMajor = Integer.parseInt(serverParts[0]);
-    int serverMinor = Integer.parseInt(serverParts[1]);
-
-    boolean isSupported = (serverMajor == 2 && serverMinor == 2) || (serverMajor == 1 && serverMinor == 1);
-
-    if (!isSupported) {
-      String message = "";
-      if (serverMajor == 1) {
-        message = String.format(
-            "Version mismatch. AltDriver version is %s. AltTester(R) version is %s."
-                + " AltTester(R) should be at least version 1.1.",
-            AltDriver.VERSION, serverVersion);
-      } else {
-        message = String.format(
-            "Version mismatch. AltDriver version is %s. AltTester(R) version is %s.",
-            AltDriver.VERSION, serverVersion);
-      }
+    if (!isServerVersionSupported(serverVersion, AltDriver.VERSION)) {
+      String[] driverParts = splitVersion(AltDriver.VERSION);
+      String message = String.format(
+          "Version mismatch. AltDriver version is %s. AltTester(R) version is %s."
+              + " Use an AltDriver with the same major and minor version (%s.%s.x) as the AltTester(R) Unity SDK.",
+          AltDriver.VERSION, serverVersion, driverParts[0], driverParts[1]);
       logger.warn(message);
       System.out.println(message);
     }
   }
+
 
   /**
    * Closes the connection to the running instrumented app.
@@ -745,6 +758,22 @@ public class AltDriver {
         .Execute();
     Utils.sleepFor(this.connection.messageHandler.getDelayAfterCommand());
     return response;
+  }
+
+  /**
+   * Returns true if the SDK sent texts with these objects, that is if any of them carries a text
+   * (see {@link AltObject#textSent}). Returns false for objects from an SDK too old to send texts,
+   * and for an empty array or null.
+   *
+   * @param rows objects returned by a find or getAllElements call made with withText
+   * @return whether the objects carry texts
+   */
+  public static boolean rowsCarryText(AltObject[] rows) {
+    if (rows == null) return false;
+    for (AltObject row : rows) {
+      if (row.textSent) return true;
+    }
+    return false;
   }
 
   /**

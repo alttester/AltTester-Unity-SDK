@@ -144,10 +144,19 @@ namespace AltTester.AltTesterSDK.Driver.Communication
                 this.wsClient.SslConfiguration.EnabledSslProtocols = SslProtocols.Tls12;
             }
 
-            string proxyUri = new ProxyFinder().GetProxy(string.Format("http://{0}:{1}", this.host, this.port), this.host);
+            string proxyTarget = string.Format("http://{0}:{1}", this.host, this.port);
+            string proxyUri = new ProxyFinder().GetProxy(proxyTarget, this.host);
             if (proxyUri != null)
             {
                 wsClient.SetProxy(proxyUri, null, null);
+
+                // Closed before it opened: the proxy may be gone, so the next driver looks it up again.
+                bool opened = false;
+                this.wsClient.OnOpen += (sender, message) => opened = true;
+                this.wsClient.OnClose += (sender, message) =>
+                {
+                    if (!opened) ProxyFinder.ForgetProxy(proxyTarget, proxyUri);
+                };
             }
 
             this.wsClient.OnError += OnError;

@@ -14,13 +14,14 @@
 # sys.path.insert(0, os.path.abspath('.'))
 
 import os
+from datetime import datetime
 from recommonmark.parser import CommonMarkParser
 from recommonmark.transform import AutoStructify
 from pygments.lexers.robotframework import RobotFrameworkLexer
 
 # -- Project information -----------------------------------------------------
 
-copyright = '2025, Altom Consulting'
+copyright = f'{datetime.now().year}, Altom Consulting'
 author = 'Altom'
 project = 'AltTester® Unity SDK'
 
@@ -30,7 +31,7 @@ project = 'AltTester® Unity SDK'
 # https://github.com/sphinx-doc/sphinx/issues/500
 
 TAGS = ["1.8.1", "2.0.0", "2.0.1", "2.0.2",
-        "2.0.3", "2.1.0", "2.1.1", "2.1.2", "2.2.0", "2.2.2", "2.2.4", "2.2.5", "2.2.6", "2.2.7", "2.3.0", "2.3.1", "2.3.2", "2.4.0", "2.4.1"]
+        "2.0.3", "2.1.0", "2.1.1", "2.1.2", "2.2.0", "2.2.2", "2.2.4", "2.2.5", "2.2.6", "2.2.7", "2.3.0", "2.3.1", "2.3.2", "2.4.0", "2.4.1", "2.4.2"]
 LATEST_VERSION = 'master'
 BRANCHES = ['master']
 

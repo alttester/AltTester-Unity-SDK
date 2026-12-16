@@ -156,6 +156,18 @@ In BrowserStack can't connect iOS devices with version greater than 16 to AltTes
 
 **Affects**: AltTester® Unity SDK v2.x
 
+Unity 6.7
+---------
+
+Screenshots don't work in WebGPU builds without WebAssembly 2023
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+**Problem**: In a Web build that uses the WebGPU graphics API, Unity can read the screen back only when the build targets WebAssembly 2023. Without it, the browser console logs ``ReadbackImage/CaptureScreenshot is not supported on this browser because it lacks JSPI support.``, even in browsers that support JSPI, and AltTester® can't take screenshots: ``GetPNGScreenshot`` returns a blank image, and ``GetScreenshot`` (also used by the AltTester® Desktop live view) stops the app with ``RuntimeError: memory access out of bounds``. From v2.4.2, both screenshot commands return an error instead, and the live view turns itself off.
+
+**Workaround**: Enable WebAssembly 2023 (Player Settings -> Web -> Publishing Settings), or build with the WebGL 2 graphics API (Player Settings -> Other Settings -> Graphics APIs). Other commands, such as finding objects and input actions, work with WebGPU either way.
+
+**Affects**: Web builds that use WebGPU without WebAssembly 2023, on Unity 6.7 and later. The crash affects AltTester® Unity SDK v2.4.1 and earlier.
+
 UI Toolkit [Non-GPL]
 --------------------
 

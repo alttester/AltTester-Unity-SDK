@@ -10,9 +10,10 @@ namespace AltTester.AltTesterSDK.Driver.Commands
     {
 
         private AltGetAllLoadedScenesAndObjectsParams cmdParams;
-        public AltGetAllLoadedScenesAndObjects(IDriverCommunication commHandler, bool enabled) : base(commHandler)
+        public AltGetAllLoadedScenesAndObjects(IDriverCommunication commHandler, bool enabled, bool withText = false) : base(commHandler)
         {
             cmdParams = new AltGetAllLoadedScenesAndObjectsParams("//*", By.NAME, "//*", enabled);
+            cmdParams.withText = withText;
         }
         public List<AltObjectLight> Execute()
         {

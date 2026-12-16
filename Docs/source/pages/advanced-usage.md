@@ -830,6 +830,8 @@ There are two types of logging that can be configured in AltTester® Unity SDK. 
 
 Logging inside the instrumented Unity application is handled using a custom NLog LogFactory. The Server LogFactory can be accessed here: `AltTester.AltTesterUnitySDK.Logging.AltTesterLogManager.Instance`
 
+The AltTester® Unity SDK ships its own copy of NLog 4.7.9, renamed to the `AltTester.NLog` assembly and namespace, so it doesn't conflict with any NLog version your project uses. The LogFactory and its loggers are `AltTester.NLog` types (for example `AltTester.NLog.Logger`).
+
 There are two logger targets that you can configure on the server:
 
 -   FileLogger
@@ -872,6 +874,8 @@ Logging on the driver is handled using `NLog` in C#, `loguru` in python and `log
     .. tab:: C#
 
         Logging is handled using a custom NLog LogFactory.  The Driver LogFactory can be accessed here: `AltTester.AltTesterSDK.Driver.Logging.DriverLogManager.Instance`
+
+        When running tests from Unity, the LogFactory is an `AltTester.NLog` type. With the NuGet package it comes from the `NLog` package.
 
         There are three logger targets that you can configure on the driver:
 
@@ -1155,7 +1159,7 @@ More details related to Allure can be found at the official [Allure documentatio
             <dependency>
                 <groupId>com.alttester</groupId>
                 <artifactId>alttester</artifactId>
-                <version>2.4.1</version>
+                <version>2.4.2</version>
             </dependency>
             <dependency>
                 <groupId>junit</groupId>

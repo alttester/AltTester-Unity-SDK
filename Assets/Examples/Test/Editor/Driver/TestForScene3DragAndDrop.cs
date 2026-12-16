@@ -48,6 +48,130 @@ namespace AltTester.AltTesterSDK.Driver.Tests
             Assert.AreEqual(imageSource, imageSourceDropZone);
         }
 
+        private string getDragEventLog()
+        {
+            return altDriver.FindObject(By.NAME, "Drag Image1")
+                .GetComponentProperty<string>("AltExampleScriptDragMe", "EventLog", "Assembly-CSharp");
+        }
+
+        // Unity sends OnBeginDrag before the first OnDrag and OnEndDrag last. A drag handler that
+        // creates its state in OnBeginDrag (like a word-search selection) throws if OnDrag comes first.
+        [Test]
+        public void TestTouchDragCallsBeginDragBeforeDrag()
+        {
+            var dragImage = altDriver.FindObject(By.NAME, "Drag Image1");
+            var dropBox = altDriver.FindObject(By.NAME, "Drop Box1");
+            var touch = altDriver.BeginTouch(dragImage.GetScreenPosition());
+            altDriver.MoveTouch(touch, dropBox.GetScreenPosition());
+            altDriver.EndTouch(touch);
+
+            StringAssert.IsMatch("^BD+E$", getDragEventLog());
+        }
+
+        [Test]
+        public void TestSwipeCallsBeginDragBeforeDrag()
+        {
+            dropImage("Drag Image1", "Drop Box1", 1f);
+
+            StringAssert.IsMatch("^BD+E$", getDragEventLog());
+        }
+
+        [Test]
+        public void TestMouseDragCallsBeginDragBeforeDrag()
+        {
+            var dragImage = altDriver.FindObject(By.NAME, "Drag Image1");
+            var dropBox = altDriver.FindObject(By.NAME, "Drop Box1");
+            altDriver.MoveMouse(dragImage.GetScreenPosition(), 0.1f);
+            altDriver.KeyDown(AltKeyCode.Mouse0);
+            altDriver.MoveMouse(dropBox.GetScreenPosition(), 0.1f);
+            altDriver.KeyUp(AltKeyCode.Mouse0);
+
+            StringAssert.IsMatch("^BD+E$", getDragEventLog());
+        }
+
+        [Test]
+        public void TestTouchWithoutMoveSendsNoDragEvents()
+        {
+            var dragImage = altDriver.FindObject(By.NAME, "Drag Image1");
+            var touch = altDriver.BeginTouch(dragImage.GetScreenPosition());
+            altDriver.EndTouch(touch);
+
+            // A tap is not a drag: no OnBeginDrag, OnDrag or OnEndDrag.
+            Assert.AreEqual("", getDragEventLog());
+        }
+
+        // An ended touch must release the mouse button too. Otherwise a later mouse move (e.g. switching from
+        // tap to click in AltTester Desktop) starts dragging the touch's drag handler again with no button held.
+        [Test]
+        public void TestMouseMoveAfterTouchDragDoesNotDrag()
+        {
+            var dragImage = altDriver.FindObject(By.NAME, "Drag Image1");
+            var dropBox = altDriver.FindObject(By.NAME, "Drop Box1");
+            var touch = altDriver.BeginTouch(dragImage.GetScreenPosition());
+            altDriver.MoveTouch(touch, dropBox.GetScreenPosition());
+            altDriver.EndTouch(touch);
+            StringAssert.IsMatch("^BD+E$", getDragEventLog());
+
+            altDriver.MoveMouse(dragImage.GetScreenPosition(), 0.2f);
+            altDriver.MoveMouse(dropBox.GetScreenPosition(), 0.2f);
+
+            StringAssert.IsMatch("^BD+E$", getDragEventLog());
+            Assert.AreEqual(0, altDriver.FindObjects(By.NAME, "icon").Count);
+        }
+
+        [Test]
+        public void TestMouseMoveAfterSwipeDoesNotDrag()
+        {
+            dropImage("Drag Image1", "Drop Box1", 1f);
+            StringAssert.IsMatch("^BD+E$", getDragEventLog());
+
+            var dragImage = altDriver.FindObject(By.NAME, "Drag Image1");
+            var dropBox = altDriver.FindObject(By.NAME, "Drop Box1");
+            altDriver.MoveMouse(dragImage.GetScreenPosition(), 0.2f);
+            altDriver.MoveMouse(dropBox.GetScreenPosition(), 0.2f);
+
+            StringAssert.IsMatch("^BD+E$", getDragEventLog());
+            Assert.AreEqual(0, altDriver.FindObjects(By.NAME, "icon").Count);
+        }
+
+        private string getSelectedObjectName()
+        {
+            return altDriver.GetStaticProperty<string>("AltExampleScriptDragMe", "SelectedObjectName", "Assembly-CSharp");
+        }
+
+        // Drag Image1 handles pointer down but isn't a Selectable. Unity's input modules never select a
+        // pointer-down handler, so after the touch nothing is selected. A game that ignores taps while
+        // something is selected would otherwise stop responding.
+        [Test]
+        public void TestTouchDragOnNonSelectableLeavesNothingSelected()
+        {
+            var dragImage = altDriver.FindObject(By.NAME, "Drag Image1");
+            var dropBox = altDriver.FindObject(By.NAME, "Drop Box1");
+            var touch = altDriver.BeginTouch(dragImage.GetScreenPosition());
+            altDriver.MoveTouch(touch, dropBox.GetScreenPosition());
+            altDriver.EndTouch(touch);
+
+            Assert.AreEqual("", getSelectedObjectName());
+        }
+
+        [Test]
+        public void TestSwipeOnNonSelectableLeavesNothingSelected()
+        {
+            dropImage("Drag Image1", "Drop Box1", 1f);
+
+            Assert.AreEqual("", getSelectedObjectName());
+        }
+
+        [Test]
+        public void TestTouchWithoutMoveOnNonSelectableLeavesNothingSelected()
+        {
+            var dragImage = altDriver.FindObject(By.NAME, "Drag Image1");
+            var touch = altDriver.BeginTouch(dragImage.GetScreenPosition());
+            altDriver.EndTouch(touch);
+
+            Assert.AreEqual("", getSelectedObjectName());
+        }
+
         private void waitForSwipeToFinish()
         {
             altDriver.WaitForObjectNotBePresent(By.NAME, "icon");

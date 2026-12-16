@@ -30,7 +30,7 @@ namespace AltTesterTools
 {
     public class BuildAltTester
     {
-        private static readonly NLog.Logger logger = EditorLogManager.Instance.GetCurrentClassLogger();
+        private static readonly AltTester.NLog.Logger logger = EditorLogManager.Instance.GetCurrentClassLogger();
 
 
         [MenuItem("Build/Mac")]
@@ -88,7 +88,11 @@ namespace AltTesterTools
                 SetCommonSettings(BuildTargetGroup.Android);
 
                 PlayerSettings.Android.bundleVersionCode = int.Parse(PlayerSettings.bundleVersion);
+#if UNITY_6000_6_OR_NEWER
+                PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26; // Unity 6.6+ supports Android 8.0 (API 26) and newer
+#else
                 PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel23;
+#endif
 #if UNITY_2018_1_OR_NEWER
                 PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARMv7;
 #endif
