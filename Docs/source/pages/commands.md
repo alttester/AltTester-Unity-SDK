@@ -503,6 +503,10 @@ Finds all objects in the scene that respects the given criteria. Check [By](#by-
              - boolean
              - No
              - If `true`, will match only objects that are active in hierarchy. If `false`, will match all objects.
+           * - withText
+             - boolean
+             - No
+             - If `true`, each returned object's `text` is filled with the text `GetText <#gettext>`_ would return for it, or `null` when the object has no text. Defaults to `false`. See `Reading texts in bulk <#reading-texts-in-bulk>`_.
 
     .. tab:: Java
 
@@ -535,6 +539,10 @@ Finds all objects in the scene that respects the given criteria. Check [By](#by-
              - boolean
              - No
              - If `true`, will match only objects that are active in hierarchy. If `false`, will match all objects.
+           * - withText
+             - boolean
+             - No
+             - If `true`, each returned object's `text` is filled with the text `GetText <#gettext>`_ would return for it, or `null` when the object has no text. Set it with the builder's `withText(true)`. Defaults to `false`. See `Reading texts in bulk <#reading-texts-in-bulk>`_.
 
     .. tab:: Python
 
@@ -567,6 +575,10 @@ Finds all objects in the scene that respects the given criteria. Check [By](#by-
              - boolean
              - No
              - If `true`, will match only objects that are active in hierarchy. If `false`, will match all objects.
+           * - with_text
+             - boolean
+             - No
+             - If `True`, each returned object's `text` is filled with the text `GetText <#gettext>`_ would return for it, or `None` when the object has no text. Defaults to `False`. See `Reading texts in bulk <#reading-texts-in-bulk>`_.
 
     .. tab:: Robot
 
@@ -599,6 +611,10 @@ Finds all objects in the scene that respects the given criteria. Check [By](#by-
              - boolean
              - No
              - If `true`, will match only objects that are active in hierarchy. If `false`, will match all objects.
+           * - with_text
+             - boolean
+             - No
+             - If `True`, each returned object's `text` is filled with the text `GetText <#gettext>`_ would return for it, or `None` when the object has no text. Defaults to `False`. See `Reading texts in bulk <#reading-texts-in-bulk>`_.
 ```
 
 **_Returns_**
@@ -890,6 +906,10 @@ Finds all objects in the scene that respects the given criteria. Check [By](#by-
              - boolean
              - No
              - If `true`, will match only objects that are active in hierarchy. If `false`, will match all objects.
+           * - withText
+             - boolean
+             - No
+             - If `true`, each returned object's `text` is filled with the text `GetText <#gettext>`_ would return for it, or `null` when the object has no text. Defaults to `false`. See `Reading texts in bulk <#reading-texts-in-bulk>`_.
 
     .. tab:: Java
 
@@ -922,6 +942,10 @@ Finds all objects in the scene that respects the given criteria. Check [By](#by-
              - boolean
              - No
              - If `true`, will match only objects that are active in hierarchy. If `false`, will match all objects.
+           * - withText
+             - boolean
+             - No
+             - If `true`, each returned object's `text` is filled with the text `GetText <#gettext>`_ would return for it, or `null` when the object has no text. Set it with the builder's `withText(true)`. Defaults to `false`. See `Reading texts in bulk <#reading-texts-in-bulk>`_.
 
     .. tab:: Python
 
@@ -954,6 +978,10 @@ Finds all objects in the scene that respects the given criteria. Check [By](#by-
              - boolean
              - No
              - If `true`, will match only objects that are active in hierarchy. If `false`, will match all objects.
+           * - with_text
+             - boolean
+             - No
+             - If `True`, each returned object's `text` is filled with the text `GetText <#gettext>`_ would return for it, or `None` when the object has no text. Defaults to `False`. See `Reading texts in bulk <#reading-texts-in-bulk>`_.
 
     .. tab:: Robot
 
@@ -986,6 +1014,10 @@ Finds all objects in the scene that respects the given criteria. Check [By](#by-
              - boolean
              - No
              - If `true`, will match only objects that are active in hierarchy. If `false`, will match all objects.
+           * - with_text
+             - boolean
+             - No
+             - If `True`, each returned object's `text` is filled with the text `GetText <#gettext>`_ would return for it, or `None` when the object has no text. Defaults to `False`. See `Reading texts in bulk <#reading-texts-in-bulk>`_.
 
 ```
 
@@ -1212,6 +1244,10 @@ Returns information about every objects loaded in the currently loaded scenes. T
              - boolean
              - No
              - If `true`, will match only objects that are active in hierarchy. If `false`, will match all objects.
+           * - withText
+             - boolean
+             - No
+             - If `true`, each returned object's `text` is filled with the text `GetText <#gettext>`_ would return for it, or `null` when the object has no text. Defaults to `false`. See `Reading texts in bulk <#reading-texts-in-bulk>`_.
 
     .. tab:: Java
 
@@ -1236,6 +1272,10 @@ Returns information about every objects loaded in the currently loaded scenes. T
              - boolean
              - No
              - If `true`, will match only objects that are active in hierarchy. If `false`, will match all objects.
+           * - withText
+             - boolean
+             - No
+             - If `true`, each returned object's `text` is filled with the text `GetText <#gettext>`_ would return for it, or `null` when the object has no text. Set it with the builder's `withText(true)`. Defaults to `false`. See `Reading texts in bulk <#reading-texts-in-bulk>`_.
 
     .. tab:: Python
 
@@ -1260,6 +1300,10 @@ Returns information about every objects loaded in the currently loaded scenes. T
              - boolean
              - No
              - If `true`, will match only objects that are active in hierarchy. If `false`, will match all objects.
+           * - with_text
+             - boolean
+             - No
+             - If `True`, each returned object's `text` is filled with the text `GetText <#gettext>`_ would return for it, or `None` when the object has no text. Defaults to `False`. See `Reading texts in bulk <#reading-texts-in-bulk>`_.
 
     .. tab:: Robot
 
@@ -1284,6 +1328,10 @@ Returns information about every objects loaded in the currently loaded scenes. T
              - boolean
              - No
              - If `true`, will match only objects that are active in hierarchy. If `false`, will match all objects.
+           * - with_text
+             - boolean
+             - No
+             - If `True`, each returned object's `text` is filled with the text `GetText <#gettext>`_ would return for it, or `None` when the object has no text. Defaults to `False`. See `Reading texts in bulk <#reading-texts-in-bulk>`_.
 ```
 
 **_Returns_**
@@ -1338,6 +1386,66 @@ Returns information about every objects loaded in the currently loaded scenes. T
             END
 
 ```
+
+#### GetAllLoadedScenesAndObjects
+
+Returns every loaded scene and its objects as a flat list, depth first: a row for each scene, followed by the scene's objects, then a `DontDestroyOnLoad` row with the DontDestroyOnLoad objects and, when the app uses UI Toolkit, a `UIToolkit Elements` row with the visual elements. The rows are [AltObjectLight](#altobject) objects (no screen positions), which makes this cheaper than [GetAllElements](#getallelements) for building a hierarchy.
+
+**_Parameters_**
+
+```eval_rst
+.. tabs::
+
+    .. tab:: C#
+
+        .. list-table:: GetAllLoadedScenesAndObjects Parameters
+           :widths: 20 20 10 50
+           :header-rows: 1
+
+           * - Name
+             - Type
+             - Required
+             - Description
+           * - enabled
+             - boolean
+             - No
+             - If `true`, only active objects are returned. If `false`, all objects. Defaults to `true`.
+           * - withText
+             - boolean
+             - No
+             - If `true`, each row's `text` is filled with the text `GetText <#gettext>`_ would return for it, or `null` for rows without text (scenes, `DontDestroyOnLoad`, `UIToolkit Elements` and objects without a text component). Defaults to `false`. See `Reading texts in bulk <#reading-texts-in-bulk>`_.
+```
+
+**_Returns_**
+
+- List of AltObjectLight.
+
+**_Examples_**
+
+```eval_rst
+.. tabs::
+
+    .. code-tab:: c#
+
+        [Test]
+        public void TestGetAllLoadedScenesAndObjectsWithText()
+        {
+            var rows = altDriver.GetAllLoadedScenesAndObjects(withText: true);
+            var inputField = rows.First(row => row.name == "UnityUIInputField");
+            Assert.AreEqual(altDriver.FindObject(By.NAME, "UnityUIInputField").GetText(), inputField.text);
+        }
+
+```
+
+#### Reading texts in bulk
+
+[FindObjects](#findobjects), [FindObjectsWhichContain](#findobjectswhichcontain), [GetAllElements](#getallelements) and, in C#, [GetAllLoadedScenesAndObjects](#getallloadedscenesandobjects) take a `withText` parameter (`with_text` in Python and Robot). With it, every object comes back with its text in the same reply, so reading the texts of a whole screen costs one command instead of one [GetText](#gettext) per object.
+
+- `text` is the string [GetText](#gettext) returns for the object: the text of a `UnityEngine.UI.Text`, `UnityEngine.UI.InputField`, `TMP_Text` (TextMeshProUGUI and TextMeshPro) or `TMP_InputField`, in that order, or of a UI Toolkit `TextField`, `Label`, `Button`, `TextElement`, `DropdownField`, text input, `Toggle` or `RadioButton`. It is `null` when GetText would fail, for example for a `Button` whose caption is a child `Text` (the caption is on the child's row). An empty text stays `""`.
+- On the wire the flag is `"withText": true` on the `findObjects` and `getAllLoadedScenesAndObjects` commands. With it, every row of the reply has a `text` key, `null` included. Without it, the reply is the same as before the flag existed.
+- SDKs that predate the flag ignore it and their rows have no `text` key. Each object's `textSent` (`text_sent` in Python) says whether the SDK sent its `text` key, and `AltDriver.RowsCarryText(rows)` (`rowsCarryText` in Java, `rows_carry_text` in Python, `Rows Carry Text` in Robot) says whether the SDK sent texts at all.
+- With such an SDK, the Python, Java and Robot drivers read the texts themselves, with one GetText call per object, so `text` is still filled; `textSent` stays `false`. The C# driver leaves `text` as `null` and the fallback to the caller.
+- In Robot, read the text with `Get Object Found Text`.
 
 #### WaitForObject
 
@@ -7752,6 +7860,9 @@ The **AltObject** class represents the objects present in the app and it allows 
            * - transformParentId
              - int
              - The transform parent's id.
+           * - text
+             - string
+             - The object's text, only filled when the object was returned by a command called with `withText`. See `Reading texts in bulk <#reading-texts-in-bulk>`_. `null` otherwise.
 
     .. tab:: Java
 

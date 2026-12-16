@@ -28,6 +28,8 @@ namespace AltTester.AltTesterUnitySDK.Communication
         private int frameRate = 10;
         private bool isRunning = false;
 
+        private static bool screenCaptureUnsupported = false;
+
         public LiveUpdateCommunicationHandler(string host, int port, string appName, string platform, string platformVersion, string deviceInstanceId, string appId)
         {
             this.Host = host;
@@ -47,15 +49,23 @@ namespace AltTester.AltTesterUnitySDK.Communication
 
         public void SendScreenshot()
         {
-            if (this.IsRunning)
+            if (this.IsRunning && !screenCaptureUnsupported)
             {
-                this.WsClient.Send(GetScreenshot());
+                var screenshot = GetScreenshot();
+                if (screenshot != null)
+                    this.WsClient.Send(screenshot);
             }
         }
 
         private byte[] GetScreenshot()
         {
             var screenshot = UnityEngine.ScreenCapture.CaptureScreenshotAsTexture();
+            if (screenshot == null)
+            {
+                screenCaptureUnsupported = true;
+                UnityEngine.Debug.LogWarning("AltTester® live view is off: Unity could not capture the screen on this platform.");
+                return null;
+            }
             var screenshotSerialized = UnityEngine.ImageConversion.EncodeToJPG(screenshot, quality: this.quality);
 
             UnityEngine.Object.Destroy(screenshot);

@@ -162,6 +162,11 @@ class TestScene01Part1:
         # we just want to see that it returns a value and is different than 0
         assert screensize[0] != 0
         assert screensize[1] != 0
+        # The driver asks the SDK through its own command, so it must agree with Unity's Screen
+        assert screensize[0] == self.alt_driver.call_static_method(
+            "UnityEngine.Screen", "get_width", "UnityEngine.CoreModule")
+        assert screensize[1] == self.alt_driver.call_static_method(
+            "UnityEngine.Screen", "get_height", "UnityEngine.CoreModule")
 
     def test_get_command_timeout(self):
         self.alt_driver.set_command_response_timeout(5)

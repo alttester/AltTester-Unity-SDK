@@ -1,3 +1,9 @@
+/*
+    Based on unity-websocket-webgl (https://github.com/jirihybek/unity-websocket-webgl),
+    Copyright 2018 Jiri Hybek <jiri@hybek.cz>, licensed under the Apache License, Version 2.0.
+    Modified by Altom Consulting. See ThirdPartyNotices.md in the package root.
+*/
+
 var LibraryAltTesterWebSocket = {
 	$altTesterWebSocketState: {
 		/*

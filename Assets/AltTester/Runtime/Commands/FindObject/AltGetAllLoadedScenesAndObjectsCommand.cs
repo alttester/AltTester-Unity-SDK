@@ -13,7 +13,12 @@ namespace AltTester.AltTesterUnitySDK.Commands
 {
     class AltGetAllLoadedScenesAndObjectsCommand : AltBaseFindObjectsCommand<List<AltObjectLight>>
     {
-        public AltGetAllLoadedScenesAndObjectsCommand(BaseGameFindObjectParams cmdParams) : base(cmdParams) { }
+        public AltGetAllLoadedScenesAndObjectsCommand(AltGameGetAllLoadedScenesAndObjectsParams cmdParams) : base(cmdParams)
+        {
+            withText = cmdParams.withText;
+        }
+
+        private readonly bool withText;
 
         public override List<AltObjectLight> Execute()
         {
@@ -26,7 +31,7 @@ namespace AltTester.AltTesterUnitySDK.Commands
             for (int i = 0; i < UnityEngine.SceneManagement.SceneManager.sceneCount; i++)
             {
                 var scene = UnityEngine.SceneManagement.SceneManager.GetSceneAt(i);
-                foundObjects.Add(new AltObjectLight(scene.name));
+                foundObjects.Add(AltObjectTexts.Marker(scene.name, withText));
                 var rootObjects = UnityEngine.SceneManagement.SceneManager.GetSceneAt(i).GetRootGameObjects();
                 foreach (UnityEngine.GameObject rootGameObject in rootObjects)
                 {
@@ -35,7 +40,7 @@ namespace AltTester.AltTesterUnitySDK.Commands
                         try
                         {
 
-                            foundObjects.Add(AltRunner._altRunner.GameObjectToAltObjectLight(rootGameObject));
+                            foundObjects.Add(AltObjectTexts.WithText(AltRunner._altRunner.GameObjectToAltObjectLight(rootGameObject), rootGameObject, withText));
                             foundObjects.AddRange(getAllChildren(rootGameObject));
                         }
                         catch (System.Exception ex)
@@ -49,7 +54,7 @@ namespace AltTester.AltTesterUnitySDK.Commands
             var doNotDestroyOnLoadObjects = AltRunner.GetDontDestroyOnLoadObjects();
             if (doNotDestroyOnLoadObjects.Length != 0)
             {
-                foundObjects.Add(new AltObjectLight("DontDestroyOnLoad"));
+                foundObjects.Add(AltObjectTexts.Marker("DontDestroyOnLoad", withText));
             }
             List<UIDocument> uiDocumentsDontDestroy = new List<UIDocument>();
             foreach (var destroyOnLoadObject in AltRunner.GetDontDestroyOnLoadObjects())
@@ -57,7 +62,7 @@ namespace AltTester.AltTesterUnitySDK.Commands
                 try
                 {
 
-                    foundObjects.Add(AltRunner._altRunner.GameObjectToAltObjectLight(destroyOnLoadObject));
+                    foundObjects.Add(AltObjectTexts.WithText(AltRunner._altRunner.GameObjectToAltObjectLight(destroyOnLoadObject), destroyOnLoadObject, withText));
                     foundObjects.AddRange(getAllChildren(destroyOnLoadObject));
                 }
                 catch (System.Exception ex)
@@ -78,7 +83,7 @@ namespace AltTester.AltTesterUnitySDK.Commands
                 var child = gameObject.transform.GetChild(i).gameObject;
                 if (CommandParams.enabled == false || child.activeSelf)
                 {
-                    children.Add(AltRunner._altRunner.GameObjectToAltObjectLight(child));
+                    children.Add(AltObjectTexts.WithText(AltRunner._altRunner.GameObjectToAltObjectLight(child), child, withText));
                     children.AddRange(getAllChildren(child));
                 }
 

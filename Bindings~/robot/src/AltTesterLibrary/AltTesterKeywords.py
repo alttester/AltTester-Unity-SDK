@@ -225,7 +225,7 @@ class AltTesterKeywords(object):
                                         camera_value=camera_value, enabled=enabled)
 
     def find_objects(self, locator_strategy,
-                     locator, camera_by="NAME", camera_value="", enabled=True):
+                     locator, camera_by="NAME", camera_value="", enabled=True, with_text=False):
         """Finds all objects in the scene that respect the given criteria.
 
         `locator_strategy` one of the following: ID, NAME, PATH, LAYER,
@@ -240,15 +240,22 @@ class AltTesterKeywords(object):
 
         `enabled` : If true will match only objects that are active in hierarchy. If false will match all objects.The default value is ``True``
 
+        `with_text` : If true, each returned object also carries its text in its ``text`` attribute (``None`` for objects without text), read in the same call. If the SDK in the app is too old to send texts, the texts are read with one Get Text call per object. The default value is ``False``
+
         Example:
 
         Find Objects by PATH
 
         | ${logo}= | Find Objects | PATH | //Canvas//Logo | enabled=${False} 
+
+        Find Objects with their texts
+
+        | ${labels}= | Find Objects | PATH | //Canvas//Label | with_text=${True} |
+        | Log | ${labels}[0].text |
         """
         return self._driver.find_objects(self.get_by_enum(locator_strategy), locator,
                                          camera_by=self.get_by_enum(camera_by),
-                                         camera_value=camera_value, enabled=enabled)
+                                         camera_value=camera_value, enabled=enabled, with_text=with_text)
 
     def find_object_which_contains(self, locator_strategy,
                                    locator, camera_by="NAME", camera_value="", enabled=True):
@@ -278,7 +285,7 @@ class AltTesterKeywords(object):
                                                        camera_value=camera_value, enabled=enabled)
 
     def find_objects_which_contain(self, locator_strategy,
-                                   locator, camera_by="NAME", camera_value="", enabled=True):
+                                   locator, camera_by="NAME", camera_value="", enabled=True, with_text=False):
         """Finds all objects in the scene that respect the given criteria.
 
         `locator_strategy` one of the following: ID, NAME, PATH, LAYER,
@@ -293,6 +300,8 @@ class AltTesterKeywords(object):
 
         `enabled` : If true will match only objects that are active in hierarchy. If false will match all objects.The default value is ``True``
 
+        `with_text` : If true, each returned object also carries its text in its ``text`` attribute (``None`` for objects without text), read in the same call. If the SDK in the app is too old to send texts, the texts are read with one Get Text call per object. The default value is ``False``
+
         Example:
 
         Find Objects Which Contain in Text
@@ -302,7 +311,8 @@ class AltTesterKeywords(object):
         return self._driver.find_objects_which_contain(self.get_by_enum(locator_strategy), locator,
                                                        camera_by=self.get_by_enum(
                                                            camera_by),
-                                                       camera_value=camera_value, enabled=enabled)
+                                                       camera_value=camera_value, enabled=enabled,
+                                                       with_text=with_text)
 
     def find_object_at_coordinates(self, coordinates):
         """Retrieves the Unity object at given coordinates or  ``None`` otherwise.
@@ -349,7 +359,7 @@ class AltTesterKeywords(object):
                                                       camera_by),
                                                   camera_value=camera_value, enabled=enabled)
 
-    def get_all_elements(self, camera_by="NAME", camera_value="", enabled=True):
+    def get_all_elements(self, camera_by="NAME", camera_value="", enabled=True, with_text=False):
         """Returns information about every object loaded in the currently loaded scenes. This also means objects that
         are set as DontDestroyOnLoad.
 
@@ -360,13 +370,20 @@ class AltTesterKeywords(object):
 
         `enable` : If true will match only objects that are active in hierarchy. If false will match all objects.The default value is ``True``
 
+        `with_text` : If true, each returned object also carries its text in its ``text`` attribute (``None`` for objects without text), read in the same call. If the SDK in the app is too old to send texts, the texts are read with one Get Text call per object. The default value is ``False``
+
         Example:
 
         Get All Elements
 
         | ${elements}= | Get All Elements | enabled=${False} 
+
+        Get All Elements with their texts
+
+        | ${elements}= | Get All Elements | with_text=${True} |
         """
-        return self._driver.get_all_elements(self.get_by_enum(camera_by), camera_value=camera_value, enabled=enabled)
+        return self._driver.get_all_elements(self.get_by_enum(camera_by), camera_value=camera_value, enabled=enabled,
+                                             with_text=with_text)
 
     def wait_for_object(self, locator_strategy,
                         locator, camera_by="NAME", camera_value="", timeout=DEFAULT_WAIT, interval=0.5, enabled=True):
@@ -1340,6 +1357,34 @@ class AltTesterKeywords(object):
         | ${text}=   | Get Text | ${object}
         """
         return alt_object.get_text()
+
+    def get_object_found_text(self, alt_object: AltObject):
+        """Returns the text alt_object carried when it was found with ``with_text=${True}``, or ``None``.
+
+        ``None`` means the object has no text, or it was not found with ``with_text=${True}``. This is not
+        refreshed: use Get Text for the current text.
+
+        alt_object : The AltObject for which we want the text.
+
+        Example:
+
+        | ${elements}= | Get All Elements | with_text=${True}
+        | ${text}=     | Get Object Found Text | ${elements}[0]
+        """
+        return alt_object.text
+
+    def rows_carry_text(self, alt_objects):
+        """Returns ``True`` if the SDK sent texts with these objects, ``False`` for objects from an SDK too old to
+        send texts or found without ``with_text=${True}``, and for an empty list.
+
+        alt_objects : The objects returned by Find Objects, Find Objects Which Contain or Get All Elements.
+
+        Example:
+
+        | ${elements}=  | Get All Elements | with_text=${True}
+        | ${has_text}=  | Rows Carry Text  | ${elements}
+        """
+        return AltDriver.rows_carry_text(alt_objects)
 
     def get_object_name(self, alt_object: AltObject):
         """Returns name for alt_object.

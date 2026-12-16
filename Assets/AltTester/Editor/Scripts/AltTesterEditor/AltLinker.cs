@@ -12,7 +12,7 @@ namespace AltTester.AltTesterUnitySDK.Editor
 {
     /// <summary>
     /// Keeps the code AltTester® reaches through reflection from being stripped in instrumented builds: the AltTester®
-    /// assemblies and NLog, the TextMeshPro members used by the get/set text commands, and the System.Core expression
+    /// assemblies and AltTester.NLog, the TextMeshPro members used by the get/set text commands, and the System.Core expression
     /// interpreter. Builds without ALTTESTER get an empty link.xml, so they don't carry this code.
     /// </summary>
     internal class AltLinker : IUnityLinkerProcessor
@@ -33,7 +33,7 @@ namespace AltTester.AltTesterUnitySDK.Editor
     <assembly fullname=""AltTesterUIModule"" preserve=""all"" ignoreIfMissing=""1"" />
     <assembly fullname=""AltTester.AltTesterUnitySDK"" preserve=""all"" ignoreIfMissing=""1"" />
     <assembly fullname=""AltTester.AltTesterUnitySDK.Driver"" preserve=""all"" ignoreIfMissing=""1"" />
-    <assembly fullname=""NLog"" preserve=""all"" ignoreIfMissing=""1"" />
+    <assembly fullname=""AltTester.NLog"" preserve=""all"" ignoreIfMissing=""1"" />
     <assembly fullname=""System.Core"">
         <type fullname=""System.Linq.Expressions.Interpreter.LightLambda"" preserve=""all"" />
     </assembly>
@@ -48,7 +48,23 @@ namespace AltTester.AltTesterUnitySDK.Editor
             <property name=""onEndEdit"" />
         </type>
     </assembly>
-</linker>
+{0}</linker>
+";
+
+        private const string panelRendererLinkXml =
+@"    <assembly fullname=""UnityEngine.UIElementsModule"">
+        <type fullname=""UnityEngine.UIElements.PanelRenderer"">
+            <property name=""panelSettings"" />
+        </type>
+    </assembly>
+";
+
+        private const string propertyLinkXml =
+@"    <assembly fullname=""{0}"">
+        <type fullname=""{1}"">
+            <property name=""{2}"" />
+        </type>
+    </assembly>
 ";
 
         public int callbackOrder => 0;
@@ -57,8 +73,27 @@ namespace AltTester.AltTesterUnitySDK.Editor
         {
             var linkXmlPath = Path.Combine(Path.GetDirectoryName(Application.dataPath), "Temp", "AltTesterLink.xml");
             Directory.CreateDirectory(Path.GetDirectoryName(linkXmlPath));
-            File.WriteAllText(linkXmlPath, AltBuildInstrumentation.IsInstrumentedBuild(data.target) ? instrumentedBuildLinkXml : "<linker />\n");
+            var hasPanelRenderer = System.Type.GetType("UnityEngine.UIElements.PanelRenderer, UnityEngine.UIElementsModule") != null;
+            var linkXml = AltBuildInstrumentation.IsInstrumentedBuild(data.target)
+                ? string.Format(instrumentedBuildLinkXml, (hasPanelRenderer ? panelRendererLinkXml : "") + BackButtonLeavesAppLinkXml())
+                : "<linker />\n";
+            File.WriteAllText(linkXmlPath, linkXml);
             return linkXmlPath;
+        }
+
+        /// <summary>
+        /// The Input module reads backButtonLeavesApp through reflection (Application on Unity 6.7 and newer, Input
+        /// before that), so the linker can't see it. Keep whichever one this Unity version has.
+        /// </summary>
+        private static string BackButtonLeavesAppLinkXml()
+        {
+            const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static;
+            var property = typeof(Application).GetProperty("backButtonLeavesApp", flags)
+                ?? System.Type.GetType("UnityEngine.Input, UnityEngine.InputLegacyModule")?.GetProperty("backButtonLeavesApp", flags);
+            if (property == null)
+                return "";
+            var type = property.DeclaringType;
+            return string.Format(propertyLinkXml, type.Assembly.GetName().Name, type.FullName, property.Name);
         }
     }
 }

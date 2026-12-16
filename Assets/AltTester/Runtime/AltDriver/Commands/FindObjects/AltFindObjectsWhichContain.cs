@@ -8,9 +8,10 @@ namespace AltTester.AltTesterSDK.Driver.Commands
     {
         AltFindObjectsParams cmdParams;
 
-        public AltFindObjectsWhichContain(IDriverCommunication commHandler, By by, string value, By cameraBy, string cameraValue, bool enabled) : base(commHandler)
+        public AltFindObjectsWhichContain(IDriverCommunication commHandler, By by, string value, By cameraBy, string cameraValue, bool enabled, bool withText = false) : base(commHandler)
         {
             cmdParams = new AltFindObjectsParams(SetPathContains(by, value), cameraBy, SetPath(cameraBy, cameraValue), enabled);
+            cmdParams.withText = withText;
 
         }
         public System.Collections.Generic.List<AltObject> Execute()

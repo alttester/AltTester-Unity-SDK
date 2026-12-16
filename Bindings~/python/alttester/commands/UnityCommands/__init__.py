@@ -5,6 +5,7 @@
 from alttester.commands.UnityCommands.delete_player_pref import DeletePlayerPref
 from alttester.commands.UnityCommands.delete_player_pref_key import DeletePlayerPrefKey
 from alttester.commands.UnityCommands.get_current_scene import GetCurrentScene
+from alttester.commands.UnityCommands.get_application_screen_size import GetApplicationScreenSize
 from alttester.commands.UnityCommands.get_player_pref_key import GetPlayerPrefKey
 from alttester.commands.UnityCommands.get_time_scale import GetTimeScale
 from alttester.commands.UnityCommands.load_scene import LoadScene

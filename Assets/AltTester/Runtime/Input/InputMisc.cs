@@ -67,7 +67,9 @@ namespace AltTester.AltTesterUnitySDK.InputModule
 #if ENABLE_LEGACY_INPUT_MANAGER
             return Input.mousePosition;
 #else
-            return UnityEngine.InputSystem.Mouse.current.position.ReadValue();
+            // No mouse on touch-only devices: fall back to the last touch or pen position.
+            var pointer = (UnityEngine.InputSystem.Pointer)UnityEngine.InputSystem.Mouse.current ?? UnityEngine.InputSystem.Pointer.current;
+            return pointer != null ? (Vector3)pointer.position.ReadValue() : Vector3.zero;
 #endif
 
         }

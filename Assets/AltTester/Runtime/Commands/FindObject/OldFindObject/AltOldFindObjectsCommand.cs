@@ -24,7 +24,12 @@ namespace AltTester.AltTesterUnitySDK.Commands
     //TODO remove this class after OldFindObject is no longer supported
     class AltOldFindObjectsCommand : AltOldBaseFindObjetsCommand<List<AltObject>>
     {
-        public AltOldFindObjectsCommand(BaseFindObjectsParams cmdParams) : base(cmdParams) { }
+        public AltOldFindObjectsCommand(AltFindObjectsParams cmdParams) : base(cmdParams)
+        {
+            withText = cmdParams.withText;
+        }
+
+        private readonly bool withText;
 
         public override List<AltObject> Execute()
         {
@@ -39,7 +44,7 @@ namespace AltTester.AltTesterUnitySDK.Commands
             var foundObjects = new List<AltObject>();
             foreach (UnityEngine.GameObject testableObject in FindObjects(null, path.FirstBound, false, CommandParams.enabled))
             {
-                foundObjects.Add(AltRunner._altRunner.GameObjectToAltObject(testableObject, camera));
+                foundObjects.Add(AltObjectTexts.WithText(AltRunner._altRunner.GameObjectToAltObject(testableObject, camera), testableObject, withText));
             }
 
             return foundObjects;

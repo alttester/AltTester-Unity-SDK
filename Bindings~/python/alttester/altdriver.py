@@ -8,6 +8,7 @@ import sys
 from loguru import logger
 
 import alttester.commands as commands
+import alttester.exceptions as exceptions
 from alttester.commands.base_command import Command
 from alttester.__version__ import VERSION
 from alttester._websocket import WebsocketConnection, CommandHandler, NotificationHandler
@@ -134,25 +135,35 @@ class AltDriver:
         parts = version.split(".")
         return (parts[0], parts[1]) if len(parts) > 1 else ("", "")
 
+    @staticmethod
+    def _is_server_version_supported(server_version, driver_version):
+        """Returns whether the driver supports the AltTester(R) SDK it connected to.
+
+        Unity SDKs (2.x and later) must match the driver's major and minor version; each can have its own patch
+        version. Unreal SDKs (1.x) have their own version line and are always accepted.
+        """
+        try:
+            server_major, server_minor = (int(part) for part in AltDriver._split_version(server_version))
+            driver_major, driver_minor = (int(part) for part in AltDriver._split_version(driver_version))
+        except ValueError:
+            return False
+
+        if server_major == 1:
+            return True
+
+        return (server_major, server_minor) == (driver_major, driver_minor)
+
     def _check_server_version(self):
         server_version = commands.GetServerVersion.run(self._connection)
         logger.info("Connection established with instrumented Unity app. AltTester(R) Version: {}".format(
             server_version))
 
-        major_server, minor_server = self._split_version(server_version)
-
-        server_major = int(major_server)
-        server_minor = int(minor_server)
-
-        is_supported = (server_major == 2 and server_minor == 2) or (
-            server_major == 1 and server_minor == 0)
-
-        if not is_supported:
-            message = "Version mismatch. AltDriver version is {}. AltTester(R) version is {}.".format(
-                VERSION, server_version)
-            if server_major == 1:
-                message += " Please update AltTester(R) to version 1.1."
-            logger.warning(message)
+        if not self._is_server_version_supported(server_version, VERSION):
+            major, minor = self._split_version(VERSION)
+            logger.warning(
+                "Version mismatch. AltDriver version is {}. AltTester(R) version is {}. Use an AltDriver with the "
+                "same major and minor version ({}.{}.x) as the AltTester(R) Unity SDK.".format(
+                    VERSION, server_version, major, minor))
 
     def _get_alt_object(self, data):
         if data is None:
@@ -189,6 +200,30 @@ class AltDriver:
             )
 
         return alt_objects
+
+    @staticmethod
+    def rows_carry_text(alt_objects):
+        """Returns ``True`` if the SDK sent texts with these objects, that is if any of them has a ``text`` key.
+
+        Returns ``False`` for objects from an SDK too old to send texts, and for an empty list or ``None``.
+        """
+
+        return bool(alt_objects) and any(alt_object.text_sent for alt_object in alt_objects)
+
+    def _fill_texts(self, alt_objects):
+        """Reads the texts one object at a time when the SDK did not send them with the objects."""
+
+        if not alt_objects or AltDriver.rows_carry_text(alt_objects):
+            return
+
+        for alt_object in alt_objects:
+            try:
+                text = alt_object.get_text()
+            except (exceptions.ConnectionError, exceptions.CommandResponseTimeoutException):
+                raise
+            except exceptions.AltException:
+                text = None  # the object has no text
+            alt_object._text_read_by_driver = text
 
     def stop(self):
         """Close the connection to AltTester."""
@@ -420,7 +455,7 @@ class AltDriver:
 
         return self._get_alt_object(data)
 
-    def find_objects(self, by, value, camera_by=By.NAME, camera_value="", enabled=True):
+    def find_objects(self, by, value, camera_by=By.NAME, camera_value="", enabled=True, with_text=False):
         """Finds all objects in the scene that respects the given criteria.
 
         Args:
@@ -434,6 +469,10 @@ class AltDriver:
                 calculated to the last camera in the scene.
             enabled (:obj:`bool`, optional): If ``True`` will match only objects that are active in hierarchy. If
                 ``False`` will match all objects. Defaults to ``True``.
+            with_text (:obj:`bool`, optional): If ``True``, each returned object also carries its text in
+                :attr:`AltObject.text` (``None`` for objects without text), read in the same call. If the SDK in the
+                app is too old to send texts, the driver reads them with one ``get_text`` call per object.
+                Defaults to ``False``.
 
         Returns:
             list of AltObject: The list of objects.
@@ -442,10 +481,14 @@ class AltDriver:
 
         data = commands.FindObjects.run(
             self._connection,
-            by, value, camera_by, camera_value, enabled
+            by, value, camera_by, camera_value, enabled, with_text
         )
 
-        return self._get_alt_objects(data)
+        alt_objects = self._get_alt_objects(data)
+        if with_text:
+            self._fill_texts(alt_objects)
+
+        return alt_objects
 
     def find_object_which_contains(self, by, value, camera_by=By.NAME, camera_value="", enabled=True):
         """Finds the first object in the scene that respects the given criteria.
@@ -474,7 +517,7 @@ class AltDriver:
 
         return self._get_alt_object(data)
 
-    def find_objects_which_contain(self, by, value, camera_by=By.NAME, camera_value="", enabled=True):
+    def find_objects_which_contain(self, by, value, camera_by=By.NAME, camera_value="", enabled=True, with_text=False):
         """Finds all objects in the scene that respects the given criteria.
 
         Args:
@@ -488,6 +531,10 @@ class AltDriver:
                 calculated to the last camera in the scene.
             enabled (:obj:`bool`): If ``True`` will match only objects that are active in hierarchy. If ``False`` will
                 match all objects. Defaults to ``True``.
+            with_text (:obj:`bool`, optional): If ``True``, each returned object also carries its text in
+                :attr:`AltObject.text` (``None`` for objects without text), read in the same call. If the SDK in the
+                app is too old to send texts, the driver reads them with one ``get_text`` call per object.
+                Defaults to ``False``.
 
         Returns:
             list of AltObjects: The list of objects.
@@ -496,10 +543,14 @@ class AltDriver:
 
         data = commands.FindObjectsWhichContain.run(
             self._connection,
-            by, value, camera_by, camera_value, enabled
+            by, value, camera_by, camera_value, enabled, with_text
         )
 
-        return self._get_alt_objects(data)
+        alt_objects = self._get_alt_objects(data)
+        if with_text:
+            self._fill_texts(alt_objects)
+
+        return alt_objects
 
     def wait_for_object(self, by, value, camera_by=By.NAME, camera_value="", timeout=20, interval=0.5, enabled=True):
         """Waits until it finds an object that respects the given criteria or until timeout limit is reached.
@@ -593,7 +644,7 @@ class AltDriver:
             by, value, camera_by, camera_value, timeout, interval, enabled
         )
 
-    def get_all_elements(self, camera_by=By.NAME, camera_value="", enabled=True):
+    def get_all_elements(self, camera_by=By.NAME, camera_value="", enabled=True, with_text=False):
         """Returns information about every objects loaded in the currently loaded scenes. This also means objects that
         are set as DontDestroyOnLoad.
 
@@ -605,13 +656,19 @@ class AltDriver:
                 calculated to the last camera in the scene.
             enabled (:obj:`bool`, optional): If ``True`` will match only objects that are active in hierarchy. If
                 ``False`` will match all objects. Defaults to ``True``.
+            with_text (:obj:`bool`, optional): If ``True``, each returned object also carries its text in
+                :attr:`AltObject.text` (``None`` for objects without text), read in the same call. If the SDK in the
+                app is too old to send texts, the driver reads them with one ``get_text`` call per object.
+                Defaults to ``False``.
 
         Returns:
             list of AltObjects: The list of objects.
 
         """
 
-        return self.find_objects(By.PATH, "//*", camera_by=camera_by, camera_value=camera_value, enabled=enabled)
+        return self.find_objects(
+            By.PATH, "//*", camera_by=camera_by, camera_value=camera_value, enabled=enabled, with_text=with_text
+        )
 
     def move_mouse(self, coordinates, duration=0.1, wait=True):
         """Simulates mouse movement in your application.
@@ -788,7 +845,8 @@ class AltDriver:
         """Simulates a multipoint swipe action.
 
         Args:
-            positions (:obj:`List[dict]`): A list of positions on the screen where the swipe be made.
+            positions (:obj:`List[tuple]` or :obj:`List[list]`): The screen positions the swipe passes through, in
+                order, each an ``(x, y)`` pair, for example ``[(100, 200), (150, 200)]``. Dicts are not supported.
             duration (:obj:`float`): The time measured in seconds to swipe from first position to the last position.
                 Defaults to ``0.1``.
             wait (:obj:`bool`): If set wait for command to finish. Defaults to ``True``.
@@ -826,15 +884,14 @@ class AltDriver:
         commands.Tilt.run(self._connection, acceleration, duration, wait)
 
     def get_application_screensize(self):
-        screen_width = self.call_static_method(
-            "UnityEngine.Screen", "get_width",
-            "UnityEngine.CoreModule"
-        )
-        screen_height = self.call_static_method(
-            "UnityEngine.Screen", "get_height",
-            "UnityEngine.CoreModule"
-        )
-        return (screen_width, screen_height)
+        """Returns the size of the application's screen.
+
+        Returns:
+            tuple: The width and height of the screen in pixels, as ``(width, height)``.
+
+        """
+
+        return commands.GetApplicationScreenSize.run(self._connection)
 
     def get_png_screenshot(self, path):
         """Creates a screenshot of the current scene in png format at the given path.
