@@ -19,7 +19,7 @@
     "overrideReferences": true,
     "precompiledReferences": [
         "nunit.framework.dll",
-        "NLog.dll",
+        "AltTester.NLog.dll",
         "Newtonsoft.Json.dll"
     ],
     "autoReferenced": true,

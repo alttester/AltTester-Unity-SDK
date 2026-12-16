@@ -54,15 +54,24 @@ StandaloneInputModule
                         GetFirstRaycastResult(pointerEventData, out raycastResult);
                         pointerEventData.pointerCurrentRaycast = raycastResult;
                         pointerEventData.pointerPressRaycast = pointerEventData.pointerCurrentRaycast;
+                        // Like Unity's StandaloneInputModule: a press clears the selection unless it lands on the
+                        // selected object (or hits nothing at all), and never selects the pointer-down handler. A
+                        // Selectable selects itself in OnPointerDown. Selecting the handler left non-Selectables
+                        // (e.g. a panel with an EventTrigger) selected after the touch ended.
+                        if (ShouldHandleEventsManually &&
+                            ExecuteEvents.GetEventHandler<ISelectHandler>(raycastResult.gameObject) != EventSystem.current.currentSelectedGameObject)
+                            EventSystem.current.SetSelectedGameObject(null, pointerEventData);
                         if (ShouldHandleEventsManually && (raycastResult.gameObject ?? false))
                         {
                             pointerEventData.pointerEnter = ExecuteEvents.ExecuteHierarchy(raycastResult.gameObject, pointerEventData,
                                 ExecuteEvents.pointerEnterHandler);
                             pointerEventData.pointerPress = ExecuteEvents.ExecuteHierarchy(raycastResult.gameObject, pointerEventData,
                                 ExecuteEvents.pointerDownHandler);
-                            pointerEventData.selectedObject = pointerEventData.pointerPress;
-                            pointerEventData.pointerDrag = ExecuteEvents.ExecuteHierarchy(raycastResult.gameObject, pointerEventData,
-                                ExecuteEvents.dragHandler);
+                            // Like Unity's StandaloneInputModule: initialize the potential drag and remember the drag handler.
+                            // OnBeginDrag and OnDrag are sent on the first move, never at touch down.
+                            ExecuteEvents.ExecuteHierarchy(raycastResult.gameObject, pointerEventData,
+                                ExecuteEvents.initializePotentialDrag);
+                            pointerEventData.pointerDrag = ExecuteEvents.GetEventHandler<IDragHandler>(raycastResult.gameObject);
                         }
 
 
@@ -72,17 +81,12 @@ StandaloneInputModule
                     case UnityEngine.TouchPhase.Moved:
                         if (previousData != null)
                         {
-                            if (previousData.pointerDrag != null)
-                            {
-                                previousData.pointerPress = null;
-                                previousData.eligibleForClick = false;
-                            }
-                            ExecuteDragPointerEvents(previousData);
-
-                            GetFirstRaycastResult(previousData, out raycastResult);
-                            previousData.pointerCurrentRaycast = raycastResult;
+                            // Like Unity's StandaloneInputModule: move the pointer first, then send hover events,
+                            // then the drag events, so OnDrag sees the new position and delta.
                             previousData.delta = touch.deltaPosition;
                             previousData.position = touch.position;
+                            GetFirstRaycastResult(previousData, out raycastResult);
+                            previousData.pointerCurrentRaycast = raycastResult;
 
 
                             if (previousData.pointerEnter != previousData.pointerCurrentRaycast.gameObject)
@@ -97,18 +101,24 @@ StandaloneInputModule
                                 previousData.pointerEnter = previousData.pointerCurrentRaycast.gameObject;
                             }
 
-                            if (previousData.delta != UnityEngine.Vector2.zero)
+                            if (previousData.delta != UnityEngine.Vector2.zero && ShouldHandleEventsManually &&
+                                (previousData.pointerCurrentRaycast.gameObject ?? false))
+                                ExecuteEvents.ExecuteHierarchy(previousData.pointerCurrentRaycast.gameObject, previousData,
+                                    ExecuteEvents.pointerMoveHandler);
+
+                            // One OnDrag per move (it was sent twice). When the drag starts on a different object
+                            // than the press, the pressed object gets OnPointerUp then, as in Unity; otherwise it
+                            // stays pressed and gets OnPointerUp when the touch ends.
+                            ExecuteDragPointerEvents(previousData, () =>
                             {
-                                if (ShouldHandleEventsManually)
+                                if (previousData.pointerPress != null && previousData.pointerPress != previousData.pointerDrag)
                                 {
-                                    if (previousData.pointerDrag ?? false) ExecuteEvents.ExecuteHierarchy(previousData.pointerDrag, previousData,
-                                        ExecuteEvents.dragHandler);
-                                   
-                                    if (previousData.pointerCurrentRaycast.gameObject ?? false)
-                                        ExecuteEvents.ExecuteHierarchy(previousData.pointerCurrentRaycast.gameObject, previousData,
-                                            ExecuteEvents.pointerMoveHandler);
+                                    if (ShouldHandleEventsManually)
+                                        ExecuteEvents.Execute(previousData.pointerPress, previousData, ExecuteEvents.pointerUpHandler);
+                                    previousData.eligibleForClick = false;
+                                    previousData.pointerPress = null;
                                 }
-                            }
+                            });
 
                             return previousData;
                         }
@@ -147,7 +157,8 @@ StandaloneInputModule
             return null;
         }
 
-        public void ExecuteDragPointerEvents(PointerEventData previousData)
+        /// <param name="onDragStarted">Called right after OnBeginDrag, before the first OnDrag.</param>
+        public void ExecuteDragPointerEvents(PointerEventData previousData, System.Action onDragStarted = null)
         {
 #if ALTTESTER && ENABLE_LEGACY_INPUT_MANAGER
             if (AltInput.MonoBehaviourTargetMouseDown != null)
@@ -155,6 +166,12 @@ StandaloneInputModule
                 AltInput.MonoBehaviourTargetMouseDown.SendMessage("OnMouseDrag", UnityEngine.SendMessageOptions.DontRequireReceiver);
             }
 #endif
+            // Like Unity's StandaloneInputModule: a pointer that hasn't moved starts no drag and sends no OnDrag.
+            // HoldButton is a swipe to the same point; without this its first step started a drag on a parent
+            // ScrollRect and released the held button.
+            if (previousData.delta == UnityEngine.Vector2.zero)
+                return;
+
             if (previousData.pointerDrag == null)
             {
                 previousData.dragging = true;
@@ -163,7 +180,10 @@ StandaloneInputModule
                     previousData.pointerDrag = ExecuteEvents.ExecuteHierarchy(previousData.pointerCurrentRaycast.gameObject, previousData,
                             ExecuteEvents.beginDragHandler);
                     if (previousData.pointerDrag != null)
+                    {
+                        onDragStarted?.Invoke();
                         ExecuteEvents.Execute(previousData.pointerDrag, previousData, ExecuteEvents.dragHandler);
+                    }
                     else
                         previousData.pointerDrag = ExecuteEvents.ExecuteHierarchy(previousData.pointerCurrentRaycast.gameObject, previousData,
                             ExecuteEvents.dragHandler);
@@ -178,6 +198,7 @@ StandaloneInputModule
                         if (previousData.pointerDrag ?? false) ExecuteEvents.Execute(previousData.pointerDrag, previousData,
                             ExecuteEvents.beginDragHandler);
                         previousData.dragging = true;
+                        onDragStarted?.Invoke();
                     }
                     if (previousData.pointerDrag ?? false) ExecuteEvents.Execute(previousData.pointerDrag, previousData, ExecuteEvents.dragHandler);
                 }
@@ -195,14 +216,16 @@ StandaloneInputModule
                 AltInput.MonoBehaviourTargetMouseDown = null;
             }
 #endif
-            if (previousData.pointerDrag != null)
+            // Like Unity's input modules: OnDrop and OnEndDrag only follow a drag that began, not a tap, and OnDrop
+            // comes first, so a drop target can still read the drag state that OnEndDrag clears.
+            if (previousData.pointerDrag != null && previousData.dragging)
             {
                 if (ShouldHandleEventsManually)
                 {
-                    if (previousData.pointerDrag ?? false) ExecuteEvents.ExecuteHierarchy(previousData.pointerDrag, previousData,
-                            ExecuteEvents.endDragHandler);
                     if (previousData.pointerCurrentRaycast.gameObject ?? false) ExecuteEvents.ExecuteHierarchy(previousData.pointerCurrentRaycast.gameObject, previousData,
                         ExecuteEvents.dropHandler);
+                    if (previousData.pointerDrag ?? false) ExecuteEvents.ExecuteHierarchy(previousData.pointerDrag, previousData,
+                            ExecuteEvents.endDragHandler);
                 }
                 previousData.dragging = false;
             }

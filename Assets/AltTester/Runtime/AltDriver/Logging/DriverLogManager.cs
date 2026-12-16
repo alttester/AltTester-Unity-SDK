@@ -5,13 +5,14 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using NLog;
-using NLog.Config;
-using NLog.Layouts;
-using NLog.Targets;
 
 namespace AltTester.AltTesterSDK.Driver.Logging
 {
+    using NLog;
+    using NLog.Config;
+    using NLog.Layouts;
+    using NLog.Targets;
+
     public class DriverLogManager
     {
         const string LOGSFILEPATH = "AltTester.log";

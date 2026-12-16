@@ -3,12 +3,13 @@
 */
 
 #if UNITY_EDITOR || ALTTESTER
-using NLog;
-using NLog.Targets;
 using UnityEngine;
 
 namespace AltTester.AltTesterSDK.Driver.Logging
 {
+    using NLog;
+    using NLog.Targets;
+
     /// <summary> An appender which logs to the unity console. </summary>
     public class UnityTarget : TargetWithLayout
     {

@@ -28,6 +28,7 @@ public class AltGetAllElements extends AltBaseFindObject {
             .withCamera(
                 altGetAllElementsParameters.getCameraBy(),
                 altGetAllElementsParameters.getCameraValue())
+            .withText(altGetAllElementsParameters.isWithText())
             .build();
     return new AltFindObjects(messageHandler, altFindObjectsParameters).Execute();
   }

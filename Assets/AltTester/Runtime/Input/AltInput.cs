@@ -31,7 +31,6 @@ using UnityEngine.EventSystems;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem.UI;
 #endif
-using UnityEngine.Scripting;
 using static UnityEngine.EventSystems.ExecuteEvents;
 using UnityEngine.UIElements;
 
@@ -187,6 +186,8 @@ namespace AltTester.AltTesterUnitySDK.InputModule
             KeyCodesPressedUp.Clear();
             KeyDownFlag.Clear();
             MousePosition = Vector3.zero;
+            MouseDelta = Vector3.zero;
+            MouseScrollDelta = Vector2.zero;
             Touches = new Touch[0];
             TouchCount = 0;
             Acceleration = Vector3.zero;
@@ -423,8 +424,16 @@ namespace AltTester.AltTesterUnitySDK.InputModule
             {
                 MousePosition = screenPosition;
                 mouseTriggerInit(PointerEventData.InputButton.Left, out PointerEventData _, out GameObject eventSystemTarget, out GameObject monoBehaviourTarget);
-                mouseDownTrigger(PointerEventData.InputButton.Left, ref pointerEventData, eventSystemTarget, monoBehaviourTarget);
-                MouseDownPointerEventData = pointerEventData;
+                // ExecuteTouchEvent.Began already sent pointerEnter/pointerDown and set up the potential drag.
+                // Calling mouseDownTrigger here would fire pointerDownHandler again with pointerId=-1 (leaving a dangling
+                // press in UIToolkit's PanelEventHandler) and overwrite pointerDrag with the initializePotentialDrag result,
+                // which is null for handlers that only implement IDragHandler.
+                // Only carry out the necessary side-effects.
+                if (monoBehaviourTarget != null)
+                    monoBehaviourTarget.SendMessage("OnMouseDown", SendMessageOptions.DontRequireReceiver);
+                EventSystemTargetMouseDown = eventSystemTarget;
+                MonoBehaviourTargetMouseDown = monoBehaviourTarget;
+                MouseDownPointerEventData = pointerEventData; // keep fingerId-keyed data for EndTouch
             }
             PointerEventsDataDictionary.Add(touch.fingerId, pointerEventData);
             pressMouse0();
@@ -476,6 +485,10 @@ namespace AltTester.AltTesterUnitySDK.InputModule
                     var previousPointerEventData = PointerEventsDataDictionary[fingerId];
                     PointerEventsDataDictionary.Remove(fingerId);
                     AltMockUpPointerInputModule.ExecuteTouchEvent(touch, previousPointerEventData);
+                    // beginTouch made finger 0's data the mouse-down state. Release it with the touch, or a later
+                    // MoveMouse treats the mouse button as still held and drags the ended touch's handler again.
+                    if (MouseDownPointerEventData == previousPointerEventData)
+                        MouseDownPointerEventData = null;
                 }
                 catch (Exception e)
                 {
@@ -539,6 +552,7 @@ namespace AltTester.AltTesterUnitySDK.InputModule
         public static IEnumerator MoveMouseCycle(Vector2 location, float duration)
         {
             float time = 0;
+            var lastDelta = Vector3.zero;
 
             var distance = location - new Vector2(MousePosition.x, MousePosition.y);
             if (distance == Vector2.zero)
@@ -553,6 +567,7 @@ namespace AltTester.AltTesterUnitySDK.InputModule
                 else
                     MouseDelta = location - (Vector2)MousePosition;
                 MousePosition += MouseDelta;
+                lastDelta = MouseDelta;
                 if (MouseDownPointerEventData != null)
                 {
                     var data = MouseDownPointerEventData;
@@ -569,6 +584,12 @@ namespace AltTester.AltTesterUnitySDK.InputModule
                 time += Time.unscaledDeltaTime;
                 yield return null;
             } while (time < duration);
+
+            // A real mouse reports no movement once it stops. The final delta has now been readable for one
+            // frame, so clear it; otherwise GetAxis("Mouse X"/"Mouse Y") keeps returning it forever.
+            // Skip the reset if another move already wrote a new delta this frame.
+            if (MouseDelta == lastDelta)
+                MouseDelta = Vector3.zero;
         }
 
         internal static IEnumerator ScrollLifeCycle(float scrollVertical, float scrollHorizontal, float duration)
@@ -599,6 +620,12 @@ namespace AltTester.AltTesterUnitySDK.InputModule
                     var eTarget = eventSystemTarget;
                     EnqueueInputAction(() => ExecuteEvents.ExecuteHierarchy(eTarget, pData, scrollHandler));
                 }
+            }
+            if (duration > 0)
+            {
+                // The last step was set after this frame's Update, so clearing it now would hide it from
+                // Input.mouseScrollDelta. Keep it readable for one frame first.
+                yield return null;
             }
             MouseScrollDelta = Vector2.zero;
         }

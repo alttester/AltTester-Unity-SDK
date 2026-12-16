@@ -24,7 +24,7 @@ Yes, AltTester® Unity SDK can be used alongside Appium. Appium allows you to ac
 <details>
 <summary> What versions of Unity does AltTester® Unity SDK work with? </summary>
 <br>
-AltTester® Unity SDK works with Unity 2021.3 LTS or higher. We no longer support Unity 2020.3 LTS as it has reached its End-of-Support from Unity and there was also a limitation for the IL2CPP builds. If you encounter any issues we'd like to hear about them. You can <a href="contributing.html#did-you-find-a-bug">raise an issue</a> or join our community on <a href="https://discord.gg/Ag9RSuS">Discord</a>.
+AltTester® Unity SDK works with Unity 2021.3 LTS or higher, up to and including Unity 6.7 LTS. On Unity 6.7, AltTester® Unity SDK 2.4.2 or later is recommended: earlier versions work, but Unity asks to update their assemblies (see <a href="known-issues.html#unity-6-7">Known Issues</a>). We no longer support Unity 2020.3 LTS as it has reached its End-of-Support from Unity and there was also a limitation for the IL2CPP builds. If you encounter any issues we'd like to hear about them. You can <a href="contributing.html#did-you-find-a-bug">raise an issue</a> or join our community on <a href="https://discord.gg/Ag9RSuS">Discord</a>.
 </details>
 <br>
 

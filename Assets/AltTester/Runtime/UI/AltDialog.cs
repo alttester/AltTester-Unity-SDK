@@ -611,21 +611,6 @@ namespace AltTester.AltTesterUnitySDK.UI
                 communicationHandler.Connect();
                 isCommunicationConnected = true;
             }
-            catch (InvalidOperationException e)
-            {
-                Debug.LogError(e.Message);
-                stopClient(communicationHandler);
-                communicationHandler.waitingToConnect = false;
-                if (communicationHandler.GetType().Equals(typeof(RuntimeCommunicationHandler)))
-                {
-                    initCommunicationClient();
-                }
-                else
-                {
-                    initLiveUpdateClient();
-                }
-
-            }
             catch (Exception ex)
             {
 
@@ -711,7 +696,9 @@ namespace AltTester.AltTesterUnitySDK.UI
 
             try
             {
-                if (communicationHandler.WsClientReadyState == AltWebSocketSharp.WebSocketState.Open)
+                // Also close a client that is still connecting (e.g. during the proxy lookup),
+                // so it doesn't open a connection after it was stopped.
+                if (communicationHandler.WsClientReadyState != AltWebSocketSharp.WebSocketState.Closed)
                     communicationHandler.Close();
             }
             catch (Exception ex)
@@ -824,6 +811,14 @@ namespace AltTester.AltTesterUnitySDK.UI
 
         private void onError(string message, Exception ex)
         {
+            // The client couldn't start connecting (on a background thread, after Connect() returned):
+            // restart it the same way CheckAlive handles a lost connection.
+            if (message.Equals(RuntimeWebSocketClient.StartErrorMessage))
+            {
+                logger.Error(ex, message);
+                updateQueue.ScheduleResponse(() => onDisconnect(ConnectionLostCloseCode, message));
+                return;
+            }
             if (message.Equals(HttpReadError) ||
                 message.Equals(TlsHandshakeError) ||
                 message.Equals("[AltTester WebSocket] Connection failed. Server is not running or unreachable."))

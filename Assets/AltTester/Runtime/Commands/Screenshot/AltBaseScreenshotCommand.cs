@@ -128,7 +128,7 @@ namespace AltTester.AltTesterUnitySDK.Commands
 
         private AltGetScreenshotResponse getTexturedScreenshot(UnityEngine.Vector2 size, int quality)
         {
-            var screenshot = UnityEngine.ScreenCapture.CaptureScreenshotAsTexture();
+            var screenshot = captureScreenshotAsTexture();
             AltGetScreenshotResponse response = new AltGetScreenshotResponse();
             response.scaleDifference = new AltVector2(screenshot.width, screenshot.height);
             var screenshotSerialized = UnityEngine.ImageConversion.EncodeToJPG(screenshot, quality);
@@ -141,17 +141,42 @@ namespace AltTester.AltTesterUnitySDK.Commands
 
         private string getPNGScreenshot()
         {
-            var screenShot = new UnityEngine.Texture2D(UnityEngine.Screen.width, UnityEngine.Screen.height, UnityEngine.TextureFormat.RGB24, false);
-            screenShot.ReadPixels(new UnityEngine.Rect(0, 0, UnityEngine.Screen.width, UnityEngine.Screen.height), 0, 0);
-            screenShot.Apply();
+            UnityEngine.Texture2D screenShot;
+            if (isWebGPU())
+            {
+                // On WebGPU, ReadPixels returns a blank image when Unity can't read the screen back (builds without WebAssembly 2023),
+                // while CaptureScreenshotAsTexture returns null, so the failure can be reported.
+                screenShot = captureScreenshotAsTexture();
+            }
+            else
+            {
+                screenShot = new UnityEngine.Texture2D(UnityEngine.Screen.width, UnityEngine.Screen.height, UnityEngine.TextureFormat.RGB24, false);
+                screenShot.ReadPixels(new UnityEngine.Rect(0, 0, UnityEngine.Screen.width, UnityEngine.Screen.height), 0, 0);
+                screenShot.Apply();
+            }
             var bytesPNG = UnityEngine.ImageConversion.EncodeToPNG(screenShot);
             var pngAsString = Convert.ToBase64String(bytesPNG);
             UnityEngine.Object.DestroyImmediate(screenShot);
             return pngAsString;
         }
 
+        private static UnityEngine.Texture2D captureScreenshotAsTexture()
+        {
+            var screenshot = UnityEngine.ScreenCapture.CaptureScreenshotAsTexture();
+            if (screenshot == null)
+            {
+                throw new CouldNotPerformOperationException(isWebGPU()
+                    ? "Could not capture the screen: WebGPU builds need WebAssembly 2023 to read the screen back. Enable it in Player Settings > Web > Publishing Settings, or build with WebGL 2."
+                    : "Could not capture the screen on this platform.");
+            }
+            return screenshot;
+        }
 
-
-
+        // Compared by name: GraphicsDeviceType.WebGPU is missing from the UnityEngine version the precompiled modules are built against.
+        private static bool isWebGPU()
+        {
+            return UnityEngine.Application.platform == UnityEngine.RuntimePlatform.WebGLPlayer
+                && UnityEngine.SystemInfo.graphicsDeviceType.ToString() == "WebGPU";
+        }
     }
 }

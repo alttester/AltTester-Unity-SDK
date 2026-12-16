@@ -9,7 +9,7 @@ from alttester.by import By
 
 class FindObjects(BaseCommand):
 
-    def __init__(self, connection, by, value, camera_by, camera_value, enabled):
+    def __init__(self, connection, by, value, camera_by, camera_value, enabled, with_text=False):
         super().__init__(connection, "findObjects")
 
         if by not in By:
@@ -31,6 +31,7 @@ class FindObjects(BaseCommand):
         self.camera_by = camera_by
         self.camera_value = camera_value
         self.enabled = enabled
+        self.with_text = with_text
 
     @property
     def _parameters(self):
@@ -42,6 +43,10 @@ class FindObjects(BaseCommand):
             "cameraPath": self.get_path(self.camera_by, self.camera_value),
             "enabled": self.enabled
         })
+
+        # Sent only when asked for, so the request is unchanged by default.
+        if self.with_text:
+            parameters["withText"] = True
 
         return parameters
 

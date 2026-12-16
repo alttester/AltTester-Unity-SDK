@@ -27,6 +27,9 @@ public class AltFindObjectsWhichContain extends AltBaseFindObject {
     altFindObjectsParameters.setCameraPath(
         SetPath(altFindObjectsParameters.getCameraBy(), altFindObjectsParameters.getCameraValue()));
     SendCommand(altFindObjectsParameters);
+    if (altFindObjectsParameters.isWithText()) {
+      return ReceiveListOfAltObjectsWithText(altFindObjectsParameters);
+    }
     return ReceiveListOfAltObjects(altFindObjectsParameters);
   }
 }

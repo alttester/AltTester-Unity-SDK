@@ -21,15 +21,31 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 [RequireComponent(typeof(Image))]
-public class AltExampleScriptDragMe : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
+public class AltExampleScriptDragMe : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler, IPointerDownHandler
 {
     public bool dragOnSurfaces = true;
+
+    // Records the order of the drag callbacks: B = OnBeginDrag, D = OnDrag, E = OnEndDrag.
+    // Read by the driver tests to check the order matches what Unity's own input modules send.
+    public string EventLog = "";
+
+    // The name of the EventSystem's selected object, or "" when nothing is selected. Static so the driver
+    // tests can read it with GetStaticProperty in any scene, not only where this script is used.
+    public static string SelectedObjectName
+    {
+        get
+        {
+            var selected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
+            return selected != null ? selected.name : "";
+        }
+    }
 
     private Dictionary<int, GameObject> m_DraggingIcons = new Dictionary<int, GameObject>();
     private Dictionary<int, RectTransform> m_DraggingPlanes = new Dictionary<int, RectTransform>();
 
     public void OnBeginDrag(PointerEventData eventData)
     {
+        EventLog += "B";
         var canvas = FindInParents<Canvas>(gameObject);
         if (canvas == null)
             return;
@@ -58,8 +74,14 @@ public class AltExampleScriptDragMe : MonoBehaviour, IBeginDragHandler, IDragHan
         SetDraggedPosition(eventData);
     }
 
+    // Makes this image a pointer-down handler that isn't a Selectable, like a panel with an EventTrigger.
+    public void OnPointerDown(PointerEventData eventData)
+    {
+    }
+
     public void OnDrag(PointerEventData eventData)
     {
+        EventLog += "D";
         if (m_DraggingIcons.ContainsKey(eventData.pointerId) && m_DraggingIcons[eventData.pointerId] != null)
             SetDraggedPosition(eventData);
     }
@@ -80,6 +102,7 @@ public class AltExampleScriptDragMe : MonoBehaviour, IBeginDragHandler, IDragHan
 
     public void OnEndDrag(PointerEventData eventData)
     {
+        EventLog += "E";
         if (m_DraggingIcons[eventData.pointerId] != null)
             Destroy(m_DraggingIcons[eventData.pointerId]);
 

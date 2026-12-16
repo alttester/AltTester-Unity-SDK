@@ -17,6 +17,7 @@
 
 using AltTester.AltTesterSDK.Driver;
 using AltTester.AltTesterSDK.Driver.Logging;
+using System;
 using System.Diagnostics;
 using System.Threading;
 using NUnit.Framework;
@@ -189,6 +190,47 @@ namespace AltTester.AltTesterSDK.Driver.Tests
 
             Assert.AreEqual(0, GetInjectedTouchCount(),
                 "a completed tap must not leave a touch behind");
+        }
+
+        /// <summary>
+        /// Reads an Input Manager axis through the SDK's Input shim, the way a mouse-look script would.
+        /// </summary>
+        private float GetInjectedAxis(string axisName)
+        {
+            return altDriver.CallStaticMethod<float>(
+                "Input", "GetAxis", "AltTester.AltTesterUnitySDK",
+                new object[] { axisName }, new[] { "System.String" });
+        }
+
+        private float WaitForAxis(string axisName, Func<float, bool> condition, int timeoutMs)
+        {
+            var stopwatch = Stopwatch.StartNew();
+            var value = GetInjectedAxis(axisName);
+            while (!condition(value) && stopwatch.ElapsedMilliseconds < timeoutMs)
+            {
+                Thread.Sleep(20);
+                value = GetInjectedAxis(axisName);
+            }
+            return value;
+        }
+
+        [Test]
+        public void TestMouseAxisReturnsToZeroAfterMoveMouse()
+        {
+            altDriver.MoveMouse(new AltVector2(100, 100), 0.1f);
+            altDriver.MoveMouse(new AltVector2(600, 400), 1f, wait: false);
+
+            var duringMove = WaitForAxis("Mouse X", value => value != 0f, 1000);
+            Assert.Greater(duringMove, 0f, "Mouse X must report the movement while the mouse is moving right");
+
+            // The move takes 1 s. Once it ends the axis must drop back to 0, like a real mouse that stopped.
+            Assert.AreEqual(0f, WaitForAxis("Mouse X", value => value == 0f, 3000),
+                "Mouse X must return to 0 after MoveMouse finishes, not keep the last frame's delta");
+            Assert.AreEqual(0f, GetInjectedAxis("Mouse Y"),
+                "Mouse Y must return to 0 after MoveMouse finishes");
+
+            Thread.Sleep(200);
+            Assert.AreEqual(0f, GetInjectedAxis("Mouse X"), "Mouse X must stay at 0 while the mouse is still");
         }
     }
 }

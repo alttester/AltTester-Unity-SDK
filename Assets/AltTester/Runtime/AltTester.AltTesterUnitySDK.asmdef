@@ -17,7 +17,7 @@
         "Newtonsoft.Json.dll",
         "nunit.framework.dll",
         "altwebsocket-sharp.dll",
-        "NLog.dll"
+        "AltTester.NLog.dll"
     ],
     "autoReferenced": true,
     "defineConstraints": [],

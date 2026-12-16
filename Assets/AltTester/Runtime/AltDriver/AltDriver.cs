@@ -4,12 +4,15 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using AltTester;
 using AltTester.AltTesterSDK.Driver.Commands;
 using AltTester.AltTesterSDK.Driver.Communication;
 using AltTester.AltTesterSDK.Driver.Logging;
 using AltTester.AltTesterSDK.Driver.Notifications;
+
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("AltDriver.Tests")]
 
 namespace AltTester.AltTesterSDK.Driver
 {
@@ -111,42 +114,45 @@ namespace AltTester.AltTesterSDK.Driver
             }
         }
 
-        private void splitVersion(string version, out string major, out string minor)
+        private static void splitVersion(string version, out string major, out string minor)
         {
             var parts = version.Split(new[] { "." }, StringSplitOptions.None);
             major = parts[0];
             minor = parts.Length > 1 ? parts[1] : string.Empty;
         }
 
+        /// <summary>
+        /// Returns whether the driver supports the AltTester(R) SDK it connected to. Unity SDKs (2.x and later) must
+        /// match the driver's major and minor version; each can have its own patch version. Unreal SDKs (1.x) have
+        /// their own version line and are always accepted.
+        /// </summary>
+        internal static bool IsServerVersionSupported(string serverVersion, string driverVersion)
+        {
+            splitVersion(serverVersion, out string majorServer, out string minorServer);
+            splitVersion(driverVersion, out string majorDriver, out string minorDriver);
+
+            if (!int.TryParse(majorServer, out int serverMajor) || !int.TryParse(minorServer, out int serverMinor) ||
+                !int.TryParse(majorDriver, out int driverMajor) || !int.TryParse(minorDriver, out int driverMinor))
+            {
+                return false;
+            }
+
+            if (serverMajor == 1)
+            {
+                return true;
+            }
+
+            return serverMajor == driverMajor && serverMinor == driverMinor;
+        }
+
         private void checkServerVersion()
         {
             string serverVersion = GetServerVersion();
 
-            string majorServer;
-            string majorDriver;
-            string minorDriver;
-            string minorServer;
-
-            splitVersion(serverVersion, out majorServer, out minorServer);
-            splitVersion(VERSION, out majorDriver, out minorDriver);
-
-            int serverMajor, serverMinor;
-
-            serverMajor = int.Parse(majorServer);
-            serverMinor = int.Parse(minorServer);
-
-            bool isSupported =
-        (serverMajor == 2 && serverMinor == 2) || // Server version 2.2.x
-        (serverMajor == 1 && serverMinor == 1);    // Server version 1.1.x
-
-            if (!isSupported)
+            if (!IsServerVersionSupported(serverVersion, VERSION))
             {
-                string message = $"Version mismatch. AltDriver version is {VERSION}. AltTester(R) version is {serverVersion}.";
-                if (serverMajor == 1)
-                {
-                    message = $"Version mismatch. AltDriver version is {VERSION}. AltTester(R) version is {serverVersion}. AltTester(R) should be at least version 1.1.";
-                }
-                logger.Warn(message);
+                splitVersion(VERSION, out string majorDriver, out string minorDriver);
+                logger.Warn($"Version mismatch. AltDriver version is {VERSION}. AltTester(R) version is {serverVersion}. Use an AltDriver with the same major and minor version ({majorDriver}.{minorDriver}.x) as the AltTester(R) Unity SDK.");
             }
         }
 
@@ -218,16 +224,18 @@ namespace AltTester.AltTesterSDK.Driver
             return sceneList;
         }
 
-        public List<AltObject> FindObjects(By by, string value, By cameraBy = By.NAME, string cameraValue = "", bool enabled = true)
+        /// <param name="withText">If true, each returned object also carries its text in <see cref="AltObject.text"/> (null for objects without text). Older SDKs ignore it: check <see cref="RowsCarryText(IEnumerable{AltObject})"/>.</param>
+        public List<AltObject> FindObjects(By by, string value, By cameraBy = By.NAME, string cameraValue = "", bool enabled = true, bool withText = false)
         {
-            var listOfObjects = new AltFindObjects(communicationHandler, by, value, cameraBy, cameraValue, enabled).Execute();
+            var listOfObjects = new AltFindObjects(communicationHandler, by, value, cameraBy, cameraValue, enabled, withText).Execute();
             communicationHandler.SleepFor(communicationHandler.GetDelayAfterCommand());
             return listOfObjects;
         }
 
-        public List<AltObject> FindObjectsWhichContain(By by, string value, By cameraBy = By.NAME, string cameraValue = "", bool enabled = true)
+        /// <param name="withText">If true, each returned object also carries its text in <see cref="AltObject.text"/> (null for objects without text). Older SDKs ignore it: check <see cref="RowsCarryText(IEnumerable{AltObject})"/>.</param>
+        public List<AltObject> FindObjectsWhichContain(By by, string value, By cameraBy = By.NAME, string cameraValue = "", bool enabled = true, bool withText = false)
         {
-            var listOfObjects = new AltFindObjectsWhichContain(communicationHandler, by, value, cameraBy, cameraValue, enabled).Execute();
+            var listOfObjects = new AltFindObjectsWhichContain(communicationHandler, by, value, cameraBy, cameraValue, enabled, withText).Execute();
             communicationHandler.SleepFor(communicationHandler.GetDelayAfterCommand());
             return listOfObjects;
         }
@@ -507,9 +515,16 @@ namespace AltTester.AltTesterSDK.Driver
             communicationHandler.SleepFor(communicationHandler.GetDelayAfterCommand());
         }
 
-        public List<AltObject> GetAllElements(By cameraBy = By.NAME, string cameraValue = "", bool enabled = true)
+        /// <summary>
+        /// Returns all objects in the loaded scenes, with their screen positions.
+        /// </summary>
+        /// <param name="cameraBy">Set what criteria to use in order to find the camera.</param>
+        /// <param name="cameraValue">The value to which the camera's criteria must match.</param>
+        /// <param name="enabled">If true, only active objects are returned. Defaults to <c>True</c>.</param>
+        /// <param name="withText">If true, each object's <c>text</c> is filled with what GetText returns, or null when the object has no text. Defaults to <c>False</c>. Older SDKs ignore it and <c>text</c> stays null.</param>
+        public List<AltObject> GetAllElements(By cameraBy = By.NAME, string cameraValue = "", bool enabled = true, bool withText = false)
         {
-            var listOfObjects = new AltGetAllElements(communicationHandler, cameraBy, cameraValue, enabled).Execute();
+            var listOfObjects = new AltGetAllElements(communicationHandler, cameraBy, cameraValue, enabled, withText).Execute();
             communicationHandler.SleepFor(communicationHandler.GetDelayAfterCommand());
             return listOfObjects;
         }
@@ -609,11 +624,33 @@ namespace AltTester.AltTesterSDK.Driver
             communicationHandler.SleepFor(communicationHandler.GetDelayAfterCommand());
         }
 
-        public List<AltObjectLight> GetAllLoadedScenesAndObjects(bool enabled = true)
+        /// <summary>
+        /// Returns the loaded scenes and their objects, depth first: a row for each scene followed by its objects,
+        /// then DontDestroyOnLoad and the UI Toolkit elements.
+        /// </summary>
+        /// <param name="enabled">If true, only active objects are returned. Defaults to <c>True</c>.</param>
+        /// <param name="withText">If true, each row's <c>text</c> is filled with what GetText returns, or null for rows without text (scenes included). Defaults to <c>False</c>. Older SDKs ignore it and <c>text</c> stays null.</param>
+        public List<AltObjectLight> GetAllLoadedScenesAndObjects(bool enabled = true, bool withText = false)
         {
-            var listOfObjects = new AltGetAllLoadedScenesAndObjects(communicationHandler, enabled).Execute();
+            var listOfObjects = new AltGetAllLoadedScenesAndObjects(communicationHandler, enabled, withText).Execute();
             communicationHandler.SleepFor(communicationHandler.GetDelayAfterCommand());
             return listOfObjects;
+        }
+
+        /// <summary>
+        /// True when the rows came from an SDK that honoured withText, that is, at least one row had a text key.
+        /// False for an empty list and for SDKs older than the flag, which ignore it: then a null text means
+        /// "unknown", and texts have to be read one by one with GetText.
+        /// </summary>
+        public static bool RowsCarryText(IEnumerable<AltObject> rows)
+        {
+            return rows != null && rows.Any(row => row.textSent);
+        }
+
+        /// <inheritdoc cref="RowsCarryText(IEnumerable{AltObject})"/>
+        public static bool RowsCarryText(IEnumerable<AltObjectLight> rows)
+        {
+            return rows != null && rows.Any(row => row.textSent);
         }
 
         public void SetServerLogging(AltLogger logger, AltLogLevel logLevel)

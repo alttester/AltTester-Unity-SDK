@@ -18,6 +18,7 @@ class AltObject:
     def __init__(self, altdriver, data):
         self._altdriver = altdriver
         self._data = data
+        self._text_read_by_driver = None
 
     def __repr__(self):
         return "{}(altdriver, {!r})".format(self.__class__.__name__, self.to_json())
@@ -84,6 +85,26 @@ class AltObject:
     @property
     def transformId(self):
         return self._data.get("transformId", 0)
+
+    @property
+    def text(self):
+        """The text the object showed when it was found with ``with_text=True``, or ``None``.
+
+        ``None`` means the object has no text, or the object was not found with ``with_text=True``.
+        This is not refreshed: call :meth:`get_text` for the current text.
+        """
+        if "text" in self._data:
+            return self._data["text"]
+        return self._text_read_by_driver
+
+    @property
+    def text_sent(self):
+        """``True`` if the SDK sent a ``text`` key with this object, even a ``null`` one.
+
+        ``False`` for objects found without ``with_text=True``, and for objects from an SDK too old to send texts
+        (the driver then reads their texts itself, one ``get_text`` call per object).
+        """
+        return "text" in self._data
 
     def to_json(self):
         return {

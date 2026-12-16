@@ -5,14 +5,15 @@
 using System;
 using System.Collections.Generic;
 using AltTester.AltTesterSDK.Driver.Logging;
-using NLog;
-using NLog.Config;
-using NLog.Layouts;
-using NLog.Targets;
 using UnityEngine;
 
 namespace AltTester.AltTesterUnitySDK.Logging
 {
+    using NLog;
+    using NLog.Config;
+    using NLog.Layouts;
+    using NLog.Targets;
+
     public class AltTesterLogManager
     {
         public static LogFactory Instance { get { return instance.Value; } }
